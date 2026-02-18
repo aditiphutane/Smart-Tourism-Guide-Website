@@ -1,0 +1,2784 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WanderWave - Your Journey Starts Here</title>
+    <script src="https://cdn.tailwindcss.com">
+// ===== Favorites Feature =====
+let favorites = JSON.parse(localStorage.getItem('wanderwave_favorites') || '[]');
+
+function toggleFavorite(name) {
+  if (favorites.includes(name)) {
+    favorites = favorites.filter(f => f !== name);
+    showToast('Removed from favorites 💔', 'error');
+  } else {
+    favorites.push(name);
+    showToast('Added to favorites ❤️', 'success');
+  }
+  localStorage.setItem('wanderwave_favorites', JSON.stringify(favorites));
+  renderFavorites();
+  updateFavoriteIcons();
+}
+
+function updateFavoriteIcons() {
+  document.querySelectorAll('[data-destination]').forEach(card => {
+    const name = card.dataset.destination;
+    const icon = card.querySelector('.fav-icon');
+    if (!icon) return;
+    icon.className = favorites.includes(name)
+      ? 'fa-solid fa-heart fav-icon text-pink-500'
+      : 'fa-regular fa-heart fav-icon text-white/80';
+  });
+}
+
+function renderFavorites() {
+  const container = document.getElementById('favorites-container');
+  const empty = document.getElementById('no-favorites');
+  container.innerHTML = '';
+
+  const all = [...indiaDestinations, ...worldDestinations];
+  const favs = all.filter(d => favorites.includes(d.name));
+
+  if (favs.length === 0) {
+    empty.classList.remove('hidden');
+    return;
+  }
+  empty.classList.add('hidden');
+
+  favs.forEach(dest => {
+    container.innerHTML += `
+      <div class="destination-card">
+        <div class="image-container">
+          <img src="${dest.image}" alt="${dest.name}">
+          <div class="image-overlay"></div>
+        </div>
+        <div class="p-6">
+          <h3 class="text-xl font-bold mb-1">${dest.name}</h3>
+          <p class="text-slate-400 mb-4">${dest.subtitle}</p>
+          <button onclick="toggleFavorite('${dest.name}')" class="btn-glass w-full">
+            ❌ Remove from Favorites
+          </button>
+        </div>
+      </div>
+    `;
+  });
+}
+
+// Inject heart icons after destinations render
+const originalRenderDestinations = renderDestinations;
+renderDestinations = function () {
+  originalRenderDestinations();
+  document.querySelectorAll('.destination-card').forEach(card => {
+    if (card.querySelector('.fav-icon')) return;
+    const title = card.querySelector('h3');
+    if (!title) return;
+    const name = title.textContent.trim();
+    card.dataset.destination = name;
+
+    const btn = document.createElement('button');
+    btn.className = 'absolute top-4 left-4 text-2xl';
+    btn.innerHTML = '<i class="fa-heart fav-icon"></i>';
+    btn.onclick = () => toggleFavorite(name);
+
+    card.querySelector('.image-container')?.appendChild(btn);
+  });
+  updateFavoriteIcons();
+};
+
+document.addEventListener('DOMContentLoaded', renderFavorites);
+// ===== End Favorites =====
+
+</script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --primary: #6366f1;
+            --secondary: #8b5cf6;
+            --accent: #06b6d4;
+            --dark: #0f172a;
+            --glass: rgba(255, 255, 255, 0.08);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #0f172a 100%);
+            min-height: 100vh;
+            color: #e2e8f0;
+            overflow-x: hidden;
+        }
+
+        /* Animated Background */
+        .bg-animated {
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            overflow: hidden;
+        }
+
+        .bg-animated::before {
+            content: '';
+            position: absolute;
+            width: 150%;
+            height: 150%;
+            background: radial-gradient(ellipse at 20% 20%, rgba(99, 102, 241, 0.15) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 80%, rgba(139, 92, 246, 0.15) 0%, transparent 50%),
+                radial-gradient(ellipse at 50% 50%, rgba(6, 182, 212, 0.1) 0%, transparent 50%);
+            animation: bgFloat 20s ease-in-out infinite;
+        }
+
+        @keyframes bgFloat {
+
+            0%,
+            100% {
+                transform: translate(-10%, -10%) rotate(0deg);
+            }
+
+            50% {
+                transform: translate(10%, 10%) rotate(5deg);
+            }
+        }
+
+        /* Glassmorphism */
+        .glass {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 24px;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 20px;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .glass-card:hover {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(99, 102, 241, 0.3);
+            transform: translateY(-8px);
+            box-shadow: 0 25px 50px -12px rgba(99, 102, 241, 0.25);
+        }
+
+        /* Gradient Text */
+        .gradient-text {
+            background: linear-gradient(135deg, #6366f1, #8b5cf6, #06b6d4);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .gradient-text-warm {
+            background: linear-gradient(135deg, #f59e0b, #ef4444, #ec4899);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        /* Button Styles */
+        .btn-primary {
+            background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+            padding: 14px 32px;
+            border-radius: 16px;
+            font-weight: 600;
+            color: white;
+            border: none;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, #8b5cf6 0%, #6366f1 100%);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 20px 40px -10px rgba(99, 102, 241, 0.5);
+        }
+
+        .btn-primary:hover::before {
+            opacity: 1;
+        }
+
+        .btn-primary span {
+            position: relative;
+            z-index: 1;
+        }
+
+        .btn-glass {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 12px 24px;
+            border-radius: 12px;
+            color: white;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-glass:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-2px);
+        }
+
+        /* Hero Section */
+        .hero-section {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero-section::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: url('https://images.unsplash.com/photo-1488646953014-85cb44e25828?w=1920&q=80') center/cover;
+            filter: brightness(0.3) saturate(1.2);
+        }
+
+        .hero-section::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg, transparent 0%, rgba(15, 23, 42, 0.8) 100%);
+        }
+
+        /* Floating Elements */
+        .float {
+            animation: float 6s ease-in-out infinite;
+        }
+
+        .float-delay-1 {
+            animation-delay: -2s;
+        }
+
+        .float-delay-2 {
+            animation-delay: -4s;
+        }
+
+        @keyframes float {
+
+            0%,
+            100% {
+                transform: translateY(0px) rotate(0deg);
+            }
+
+            50% {
+                transform: translateY(-20px) rotate(2deg);
+            }
+        }
+
+        /* Destination Cards */
+        .destination-card {
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.02) 100%);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 24px;
+            overflow: hidden;
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .destination-card:hover {
+            transform: translateY(-12px) scale(1.02);
+            box-shadow: 0 30px 60px -15px rgba(99, 102, 241, 0.3);
+            border-color: rgba(99, 102, 241, 0.4);
+        }
+
+        .destination-card .image-container {
+            position: relative;
+            height: 220px;
+            overflow: hidden;
+        }
+
+        .destination-card img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.7s ease;
+        }
+
+        .destination-card:hover img {
+            transform: scale(1.15);
+        }
+
+        .destination-card .image-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg, transparent 40%, rgba(15, 23, 42, 0.95) 100%);
+        }
+
+        .destination-card .rating-badge {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(10px);
+            padding: 8px 14px;
+            border-radius: 30px;
+            font-weight: 600;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        /* Input Styles */
+        .input-modern {
+            width: 100%;
+            padding: 16px 20px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 14px;
+            color: white;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+
+        .input-modern::placeholder {
+            color: rgba(255, 255, 255, 0.4);
+        }
+
+        .input-modern:focus {
+            outline: none;
+            border-color: #6366f1;
+            background: rgba(99, 102, 241, 0.1);
+            box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.15);
+        }
+
+        /* Tabs */
+        .tab-modern {
+            padding: 14px 28px;
+            border-radius: 14px;
+            font-weight: 600;
+            color: rgba(255, 255, 255, 0.6);
+            transition: all 0.3s ease;
+            cursor: pointer;
+            border: none;
+            background: transparent;
+        }
+
+        .tab-modern.active {
+            background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+            color: white;
+            box-shadow: 0 10px 30px -10px rgba(99, 102, 241, 0.5);
+        }
+
+        .tab-modern:hover:not(.active) {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+
+        /* Navbar */
+        .navbar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 100;
+            padding: 16px 0;
+            transition: all 0.3s ease;
+        }
+
+        .navbar.scrolled {
+            background: rgba(15, 23, 42, 0.9);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .nav-link {
+            color: rgba(255, 255, 255, 0.7);
+            font-weight: 500;
+            padding: 8px 16px;
+            border-radius: 10px;
+            transition: all 0.3s ease;
+        }
+
+        .nav-link:hover {
+            color: white;
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            padding: 16px 28px;
+            border-radius: 16px;
+            color: white;
+            font-weight: 500;
+            z-index: 2000;
+            backdrop-filter: blur(20px);
+            animation: slideIn 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(120%);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        /* Chatbot */
+        .chatbot-btn {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 1000;
+            transition: all 0.3s ease;
+            box-shadow: 0 10px 40px -10px rgba(99, 102, 241, 0.6);
+            border: none;
+        }
+
+        .chatbot-btn:hover {
+            transform: scale(1.1) rotate(10deg);
+            box-shadow: 0 15px 50px -10px rgba(99, 102, 241, 0.7);
+        }
+
+        .chatbot-window {
+            position: fixed;
+            bottom: 100px;
+            right: 24px;
+            width: 400px;
+            max-width: calc(100vw - 48px);
+            border-radius: 24px;
+            overflow: hidden;
+            z-index: 1000;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        /* Event Cards */
+        .event-card {
+            position: relative;
+            overflow: hidden;
+            border-radius: 24px;
+            transition: all 0.4s ease;
+        }
+
+        .event-card:hover {
+            transform: translateY(-10px);
+        }
+
+        .event-card .gradient-bg {
+            height: 140px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Section Headers */
+        .section-header {
+            text-align: center;
+            margin-bottom: 60px;
+        }
+
+        .section-badge {
+            display: inline-block;
+            padding: 8px 20px;
+            border-radius: 30px;
+            font-size: 13px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 16px;
+        }
+
+        /* Stats Counter */
+        .stat-card {
+            text-align: center;
+            padding: 32px;
+        }
+
+        .stat-number {
+            font-size: 48px;
+            font-weight: 800;
+            line-height: 1;
+            margin-bottom: 8px;
+        }
+
+        /* Scroll animations */
+        .reveal {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: all 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .reveal.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(180deg, #6366f1, #8b5cf6);
+            border-radius: 10px;
+        }
+
+        /* Mobile Menu */
+        .mobile-menu {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.98);
+            backdrop-filter: blur(20px);
+            z-index: 200;
+            padding: 80px 24px;
+            transform: translateX(100%);
+            transition: transform 0.4s ease;
+        }
+
+        .mobile-menu.open {
+            transform: translateX(0);
+        }
+
+        /* Pulse ring */
+        .pulse-ring {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 2px solid rgba(99, 102, 241, 0.5);
+            animation: pulse-ring 2s ease-out infinite;
+        }
+
+        @keyframes pulse-ring {
+            0% {
+                transform: scale(1);
+                opacity: 1;
+            }
+
+            100% {
+                transform: scale(1.5);
+                opacity: 0;
+            }
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        /* Booking Tabs */
+        .booking-tab {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid transparent;
+        }
+
+        .booking-tab:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .booking-tab.active {
+            background: rgba(99, 102, 241, 0.15);
+            border-color: rgba(99, 102, 241, 0.4);
+        }
+
+        /* Modal Animation */
+        .animate-scale-in {
+            animation: scaleIn 0.3s ease-out;
+        }
+
+        @keyframes scaleIn {
+            from {
+                transform: scale(0.9);
+                opacity: 0;
+            }
+
+            to {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        /* Navbar Override to fix dropdown */
+        .navbar {
+            z-index: 100 !important;
+            overflow: visible !important;
+        }
+
+        .dropdown-container {
+            z-index: 101 !important;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="bg-animated"></div>
+    <!-- Login Page -->
+    <div id="login-page" class="min-h-screen flex items-center justify-center px-4">
+        <div class="glass p-10 w-full max-w-md relative">
+            <div class="absolute -top-20 left-1/2 -translate-x-1/2">
+                <div
+                    class="w-32 h-32 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-full flex items-center justify-center shadow-2xl">
+                    <i class="fas fa-compass text-5xl text-white float"></i>
+                </div>
+            </div>
+            <div class="text-center mt-12 mb-8">
+                <h1 class="text-4xl font-bold gradient-text mb-3">WanderWave</h1>
+                <p class="text-slate-400">Your journey begins here</p>
+            </div>
+            <form id="login-form" class="space-y-5">
+                <div><label class="block text-sm font-medium text-slate-300 mb-2">Email</label><input type="email"
+                        id="login-email" required placeholder="hello@wanderwave.com" class="input-modern"></div>
+                <div><label class="block text-sm font-medium text-slate-300 mb-2">Password</label><input type="password"
+                        id="login-password" required placeholder="••••••••" class="input-modern">
+                </div><button type="submit" class="btn-primary w-full text-lg"><span>Start Exploring <i
+                            class="fas fa-arrow-right ml-2"></i></span></button>
+            </form>
+            <p class="text-center text-slate-500 text-sm mt-6">Demo: Enter any email & password</p>
+        </div>
+    </div>
+    <!-- Main App -->
+    <div id="main-app" class="hidden">
+        <!-- Navbar -->
+        <nav class="navbar" id="navbar">
+            <div class="max-w-7xl mx-auto px-6 flex justify-between items-center">
+                <div class="flex items-center gap-3 cursor-pointer" onclick="scrollToTop()">
+                    <div
+                        class="w-10 h-10 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-xl flex items-center justify-center">
+                        <i class="fas fa-compass text-white"></i>
+                    </div><span class="text-xl font-bold">WanderWave</span>
+                </div>
+                <div class="hidden md:flex items-center gap-2">
+                    <div class="relative group dropdown-container z-50"><button class="nav-link flex items-center gap-2"
+                            id="lang-btn"><i class="fas fa-globe"></i><span id="current-lang">EN</span></button>
+                        <div
+                            class="absolute top-full right-0 mt-2 w-40 glass rounded-xl hidden group-hover:block p-2 text-left">
+                            <button onclick="changeLanguage('EN')"
+                                class="w-full text-left px-4 py-2 hover:bg-white/10 rounded-lg text-sm text-slate-300 hover:text-white transition">English</button><button
+                                onclick="changeLanguage('HI')"
+                                class="w-full text-left px-4 py-2 hover:bg-white/10 rounded-lg text-sm text-slate-300 hover:text-white transition">Hindi</button><button
+                                onclick="changeLanguage('ES')"
+                                class="w-full text-left px-4 py-2 hover:bg-white/10 rounded-lg text-sm text-slate-300 hover:text-white transition">Spanish</button><button
+                                onclick="changeLanguage('FR')"
+                                class="w-full text-left px-4 py-2 hover:bg-white/10 rounded-lg text-sm text-slate-300 hover:text-white transition">French</button><button
+                                onclick="changeLanguage('JP')"
+                                class="w-full text-left px-4 py-2 hover:bg-white/10 rounded-lg text-sm text-slate-300 hover:text-white transition">Japanese</button>
+                        </div>
+                    </div><a href="#explore" class="nav-link">Explore</a><a href="#booking"
+                        class="nav-link">Booking</a><a href="#events" class="nav-link">Events</a><a href="#feedback"
+                        class="nav-link">Feedback</a><button class="nav-link text-rose-400 hover:text-rose-300"
+                        onclick="showEmergency()"><i class="fas fa-exclamation-triangle mr-1"></i>SOS</button><button
+                        id="logout-btn" class="nav-link text-slate-400 hover:text-white"><i
+                            class="fas fa-sign-out-alt"></i></button>
+                </div><button id="menu-btn" class="md:hidden text-2xl"><i class="fas fa-bars"></i></button>
+            </div>
+        </nav>
+        <!-- Mobile Menu -->
+        <div class="mobile-menu" id="mobile-menu"><button id="close-menu" class="absolute top-6 right-6 text-2xl"><i
+                    class="fas fa-times"></i></button>
+            <div class="flex flex-col gap-4"><a href="#explore"
+                    class="text-2xl font-semibold py-3 mobile-link">Explore</a><a href="#plan"
+                    class="text-2xl font-semibold py-3 mobile-link">Plan Trip</a><a href="#tools"
+                    class="text-2xl font-semibold py-3 mobile-link">Tools</a><a href="#booking"
+                    class="text-2xl font-semibold py-3 mobile-link">Booking</a><a href="#events"
+                    class="text-2xl font-semibold py-3 mobile-link">Events</a><a href="#feedback"
+                    class="text-2xl font-semibold py-3 mobile-link">Feedback</a><button id="logout-btn-mobile"
+                    class="text-2xl font-semibold py-3 text-rose-400 text-left">Logout</button></div>
+        </div>
+        <!-- Hero Section -->
+        <section class="hero-section">
+            <div class="relative z-10 text-center px-6 max-w-5xl">
+                <div
+                    class="inline-block px-6 py-2 bg-white/10 backdrop-blur-sm rounded-full text-sm font-medium mb-8 border border-white/20">
+                    ✨ Discover 500+Amazing Destinations </div>
+                <h1 class="text-5xl md:text-7xl font-bold mb-6 leading-tight">Explore the World with
+                    <span class="gradient-text">WanderWave</span>
+                </h1>
+                <p class="text-xl md:text-2xl text-slate-300 mb-10 max-w-2xl mx-auto">Your ultimate
+                    travel companion for planning unforgettable adventures across the globe. </p>
+                <div class="flex flex-col sm:flex-row gap-4 justify-center"><button
+                        onclick="document.getElementById('explore').scrollIntoView({behavior:'smooth'})"
+                        class="btn-primary text-lg px-10"><span><i class="fas fa-compass mr-2"></i>Start
+                            Exploring</span></button><button
+                        onclick="document.getElementById('plan').scrollIntoView({behavior:'smooth'})"
+                        class="btn-glass text-lg"><i class="fas fa-map-marked-alt mr-2"></i>Plan a
+                        Trip </button></div>
+            </div>
+            <!-- Floating Icons -->
+            <div class="absolute top-1/4 left-10 text-5xl opacity-20 float">✈️</div>
+            <div class="absolute top-1/3 right-16 text-4xl opacity-20 float float-delay-1">🌴
+            </div>
+            <div class="absolute bottom-1/3 left-20 text-4xl opacity-20 float float-delay-2">🏔️
+            </div>
+        </section>
+        <!-- Quote Section -->
+        <section class="py-20 relative z-10">
+            <div class="max-w-4xl mx-auto px-6">
+                <div class="glass p-12 text-center relative overflow-hidden">
+                    <!-- Decorative Elements -->
+                    <div
+                        class="absolute top-0 left-0 w-32 h-32 bg-gradient-to-br from-indigo-500/20 to-purple-500/20 rounded-full blur-3xl">
+                    </div>
+                    <div
+                        class="absolute bottom-0 right-0 w-40 h-40 bg-gradient-to-br from-cyan-500/20 to-blue-500/20 rounded-full blur-3xl">
+                    </div>
+                    <div class="relative z-10">
+                        <div class="text-6xl mb-6 opacity-30">✈️</div>
+                        <blockquote class="text-2xl md:text-3xl font-light leading-relaxed text-white mb-6 italic">
+                            "The world is a book and those who do not travel read only one
+                            page."
+                        </blockquote>
+                        <div class="flex items-center justify-center gap-3">
+                            <div class="w-12 h-[1px] bg-gradient-to-r from-transparent to-indigo-400">
+                            </div><span class="text-indigo-300 font-medium tracking-wider uppercase text-sm">Saint
+                                Augustine</span>
+                            <div class="w-12 h-[1px] bg-gradient-to-l from-transparent to-indigo-400">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        <!-- Explore Section -->
+        <section id="explore" class="py-24 relative z-10">
+            <div class="max-w-7xl mx-auto px-6">
+                <div class="section-header">
+                    <div class="section-badge bg-indigo-500/20 text-indigo-300">🌍
+                        Destinations</div>
+                    <h2 class="text-4xl md:text-5xl font-bold mb-4">Explore Amazing Places
+                    </h2>
+                    <p class="text-slate-400 text-lg max-w-2xl mx-auto">Discover handpicked
+                        destinations with curated experiences</p>
+                </div>
+                <!-- Search -->
+                <div class="glass p-6 mb-12">
+                    <div class="grid md:grid-cols-4 gap-4">
+                        <div class="md:col-span-2"><input type="text" id="location-search"
+                                placeholder="🔍 Search destinations..." class="input-modern"></div><select
+                            id="category-filter" class="input-modern">
+                            <option value="all">All Categories</option>
+                            <option value="beach">Beaches</option>
+                            <option value="mountain">Mountains</option>
+                            <option value="city">Cities</option>
+                        </select><button id="search-btn" class="btn-primary"><span>Search</span></button>
+                    </div>
+                </div>
+                <!-- Tabs -->
+                <div class="flex flex-wrap justify-center gap-4 mb-12"><button class="tab-modern active"
+                        data-tab="india"><i class="fas fa-flag mr-2"></i>India</button><button class="tab-modern"
+                        data-tab="world"><i class="fas fa-globe mr-2"></i>World</button></div>
+                <!-- Destinations Grid -->
+                <div id="india-tab" class="tab-content active">
+                    <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8" id="india-destinations"></div>
+                </div>
+                <div id="world-tab" class="tab-content hidden">
+                    <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8" id="world-destinations"></div>
+                </div>
+            </div>
+        </section>
+        <!-- Plan Trip Section -->
+        <section id="plan" class="py-24 relative z-10">
+            <div class="max-w-4xl mx-auto px-6">
+                <div class="section-header">
+                    <div class="section-badge bg-purple-500/20 text-purple-300">✈️ Plan
+                    </div>
+                    <h2 class="text-4xl md:text-5xl font-bold mb-4">Plan Your Adventure
+                    </h2>
+                    <p class="text-slate-400 text-lg">Create personalized travel
+                        itineraries</p>
+                </div>
+                <div class="glass p-8">
+                    <form id="trip-form" class="space-y-6">
+                        <div class="grid md:grid-cols-2 gap-6">
+                            <div><label class="block text-sm font-medium text-slate-300 mb-2">Destination</label><input
+                                    type="text" id="destination" required placeholder="Where to?" class="input-modern">
+                            </div>
+                            <div><label class="block text-sm font-medium text-slate-300 mb-2">Budget
+                                    (USD)</label><input type="number" id="budget" required placeholder="$1000"
+                                    class="input-modern">
+                            </div>
+                            <div><label class="block text-sm font-medium text-slate-300 mb-2">Start
+                                    Date</label><input type="date" id="start-date" required class="input-modern"></div>
+                            <div><label class="block text-sm font-medium text-slate-300 mb-2">End
+                                    Date</label><input type="date" id="end-date" required class="input-modern"></div>
+                        </div>
+                        <div><label class="block text-sm font-medium text-slate-300 mb-2">Notes</label><textarea
+                                id="notes" rows="3" placeholder="Any special requirements..."
+                                class="input-modern"></textarea></div><button type="submit"
+                            class="btn-primary w-full text-lg"><span><i class="fas fa-save mr-2"></i>Save
+                                Trip</span></button>
+                    </form>
+                </div>
+                <!-- Saved Trips -->
+                <div class="mt-12">
+                    <h3 class="text-2xl font-bold mb-6 flex items-center gap-3"><i
+                            class="fas fa-suitcase text-indigo-400"></i>My Trips
+                    </h3>
+                    <div id="itineraries-list" class="space-y-4"></div>
+                </div>
+            </div>
+        </section>
+        <!-- Tools Section -->
+        <section id="tools" class="py-24 relative z-10">
+            <div class="max-w-6xl mx-auto px-6">
+                <div class="section-header">
+                    <div class="section-badge bg-cyan-500/20 text-cyan-300">🛠️
+                        Tools</div>
+                    <h2 class="text-4xl md:text-5xl font-bold mb-4">Travel Tools
+                    </h2>
+                    <p class="text-slate-400 text-lg">Essential tools for smart
+                        travelers</p>
+                </div>
+                <div class="grid md:grid-cols-2 gap-8">
+                    <!-- Currency Converter -->
+                    <div class="glass p-8">
+                        <div class="flex items-center gap-4 mb-6">
+                            <div
+                                class="w-14 h-14 bg-gradient-to-br from-amber-500 to-orange-600 rounded-2xl flex items-center justify-center">
+                                <i class="fas fa-exchange-alt text-2xl text-white"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-xl font-bold">Currency Converter
+                                </h3>
+                                <p class="text-slate-400 text-sm">Real-time
+                                    exchange rates</p>
+                            </div>
+                        </div>
+                        <div class="space-y-4"><input type="number" id="currency-amount" value="100"
+                                class="input-modern" placeholder="Amount">
+                            <div class="grid grid-cols-2 gap-4"><select id="from-currency" class="input-modern">
+                                    <option value="USD">🇺🇸 USD</option>
+                                    <option value="EUR">🇪🇺 EUR</option>
+                                    <option value="GBP">🇬🇧 GBP</option>
+                                    <option value="INR">🇮🇳 INR</option>
+                                </select><select id="to-currency" class="input-modern">
+                                    <option value="INR" selected>🇮🇳 INR
+                                    </option>
+                                    <option value="USD">🇺🇸 USD</option>
+                                    <option value="EUR">🇪🇺 EUR</option>
+                                    <option value="GBP">🇬🇧 GBP</option>
+                                </select></div><button id="convert-btn"
+                                class="btn-primary w-full"><span>Convert</span></button>
+                            <div id="conversion-result"
+                                class="hidden p-6 bg-gradient-to-br from-amber-500/20 to-orange-600/20 rounded-2xl text-center">
+                                <div class="text-3xl font-bold" id="converted-amount"></div>
+                                <div class="text-sm text-slate-400 mt-1" id="exchange-rate"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Budget Planner -->
+                    <div class="glass p-8">
+                        <div class="flex items-center gap-4 mb-6">
+                            <div
+                                class="w-14 h-14 bg-gradient-to-br from-emerald-500 to-teal-600 rounded-2xl flex items-center justify-center">
+                                <i class="fas fa-calculator text-2xl text-white"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-xl font-bold">Budget Planner
+                                </h3>
+                                <p class="text-slate-400 text-sm">Smart
+                                    expense allocation</p>
+                            </div>
+                        </div>
+                        <div class="space-y-4"><input type="number" id="total-budget" value="2000" class="input-modern"
+                                placeholder="Total Budget">
+                            <div class="grid grid-cols-2 gap-3">
+                                <div class="flex items-center gap-2"><span class="text-2xl">🏨</span><input
+                                        type="number" id="accommodation-percent" value="40"
+                                        class="input-modern text-center" placeholder="%"></div>
+                                <div class="flex items-center gap-2"><span class="text-2xl">🍽️</span><input
+                                        type="number" id="food-percent" value="30" class="input-modern text-center"
+                                        placeholder="%"></div>
+                                <div class="flex items-center gap-2"><span class="text-2xl">🚗</span><input
+                                        type="number" id="transport-percent" value="15" class="input-modern text-center"
+                                        placeholder="%"></div>
+                                <div class="flex items-center gap-2"><span class="text-2xl">🎯</span><input
+                                        type="number" id="activities-percent" value="15"
+                                        class="input-modern text-center" placeholder="%"></div>
+                            </div><button id="calculate-budget-btn"
+                                class="btn-primary w-full"><span>Calculate</span></button>
+                            <div id="budget-breakdown" class="hidden space-y-3"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        <!-- Book Your Trip Section -->
+        <section id="booking" class="py-24 relative z-10">
+            <div class="max-w-5xl mx-auto px-6">
+                <div class="section-header">
+                    <div class="section-badge bg-emerald-500/20 text-emerald-300">
+                        🎫 Booking</div>
+                    <h2 class="text-4xl md:text-5xl font-bold mb-4">Book Your
+                        Trip</h2>
+                    <p class="text-slate-400 text-lg">Find the best deals on
+                        flights,
+                        hotels,
+                        and car rentals</p>
+                </div>
+                <div class="glass p-8">
+                    <!-- Booking Tabs -->
+                    <div class="flex flex-wrap justify-center gap-4 mb-8">
+                        <button
+                            class="booking-tab active flex items-center gap-3 px-6 py-4 rounded-2xl font-semibold transition"
+                            data-booking="flights">
+                            <div
+                                class="w-12 h-12 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl flex items-center justify-center">
+                                <i class="fas fa-plane text-white text-lg"></i>
+                            </div><span>Flights</span>
+                        </button><button
+                            class="booking-tab flex items-center gap-3 px-6 py-4 rounded-2xl font-semibold transition"
+                            data-booking="hotels">
+                            <div
+                                class="w-12 h-12 bg-gradient-to-br from-purple-500 to-pink-600 rounded-xl flex items-center justify-center">
+                                <i class="fas fa-hotel text-white text-lg"></i>
+                            </div><span>Hotels</span>
+                        </button><button
+                            class="booking-tab flex items-center gap-3 px-6 py-4 rounded-2xl font-semibold transition"
+                            data-booking="cars">
+                            <div
+                                class="w-12 h-12 bg-gradient-to-br from-amber-500 to-orange-600 rounded-xl flex items-center justify-center">
+                                <i class="fas fa-car text-white text-lg"></i>
+                            </div><span>Car Rental</span>
+                        </button>
+                    </div>
+                    <!-- Flights Form -->
+                    <div id="booking-flights" class="booking-form">
+                        <div class="grid md:grid-cols-2 gap-4 mb-6">
+                            <div><label class="block text-sm font-medium text-slate-300 mb-2"><i
+                                        class="fas fa-plane-departure mr-2 text-blue-400"></i>From</label><input
+                                    type="text" id="flight-from" placeholder="New Delhi (DEL)" class="input-modern">
+                            </div>
+                            <div><label class="block text-sm font-medium text-slate-300 mb-2"><i
+                                        class="fas fa-plane-arrival mr-2 text-blue-400"></i>To</label><input type="text"
+                                    id="flight-to" placeholder="Mumbai (BOM)" class="input-modern"></div>
+                            <div><label class="block text-sm font-medium text-slate-300 mb-2"><i
+                                        class="far fa-calendar mr-2 text-blue-400"></i>Departure</label><input
+                                    type="date" id="flight-date" class="input-modern"></div>
+                            <div><label class="block text-sm font-medium text-slate-300 mb-2"><i
+                                        class="fas fa-users mr-2 text-blue-400"></i>Passengers</label><select
+                                    id="flight-passengers" class="input-modern">
+                                    <option>1 Adult</option>
+                                    <option>2 Adults</option>
+                                    <option>3 Adults</option>
+                                    <option>4+Adults</option>
+                                </select></div>
+                        </div><button onclick="searchFlights()" class="btn-primary w-full text-lg"><span><i
+                                    class="fas fa-search mr-2"></i>Search
+                                Flights</span></button>
+                    </div>
+                    <!-- Hotels Form -->
+                    <div id="booking-hotels" class="booking-form hidden">
+                        <div class="grid md:grid-cols-2 gap-4 mb-6">
+                            <div class="md:col-span-2"><label class="block text-sm font-medium text-slate-300 mb-2"><i
+                                        class="fas fa-map-marker-alt mr-2 text-purple-400"></i>Destination</label><input
+                                    type="text" id="hotel-dest" placeholder="Goa, India" class="input-modern"></div>
+                            <div><label class="block text-sm font-medium text-slate-300 mb-2"><i
+                                        class="far fa-calendar mr-2 text-purple-400"></i>Check-in</label><input
+                                    type="date" id="hotel-checkin" class="input-modern"></div>
+                            <div><label class="block text-sm font-medium text-slate-300 mb-2"><i
+                                        class="far fa-calendar-check mr-2 text-purple-400"></i>Check-out</label><input
+                                    type="date" id="hotel-checkout" class="input-modern"></div>
+                            <div><label class="block text-sm font-medium text-slate-300 mb-2"><i
+                                        class="fas fa-bed mr-2 text-purple-400"></i>Rooms</label><select
+                                    id="hotel-rooms" class="input-modern">
+                                    <option>1 Room</option>
+                                    <option>2 Rooms</option>
+                                    <option>3 Rooms</option>
+                                </select></div>
+                            <div><label class="block text-sm font-medium text-slate-300 mb-2"><i
+                                        class="fas fa-users mr-2 text-purple-400"></i>Guests</label><select
+                                    id="hotel-guests" class="input-modern">
+                                    <option>1 Guest</option>
+                                    <option>2 Guests</option>
+                                    <option>3 Guests</option>
+                                    <option>4+Guests</option>
+                                </select></div>
+                        </div><button onclick="searchHotels()" class="btn-primary w-full text-lg"><span><i
+                                    class="fas fa-search mr-2"></i>Search
+                                Hotels</span></button>
+                    </div>
+                    <!-- Car Rental Form -->
+                    <div id="booking-cars" class="booking-form hidden">
+                        <div class="grid md:grid-cols-2 gap-4 mb-6">
+                            <div class="md:col-span-2"><label class="block text-sm font-medium text-slate-300 mb-2"><i
+                                        class="fas fa-map-marker-alt mr-2 text-amber-400"></i>Pick-up
+                                    Location</label><input type="text" id="car-pickup" placeholder="Bangalore Airport"
+                                    class="input-modern"></div>
+                            <div><label class="block text-sm font-medium text-slate-300 mb-2"><i
+                                        class="far fa-calendar mr-2 text-amber-400"></i>Pick-up
+                                    Date</label><input type="date" id="car-pickup-date" class="input-modern"></div>
+                            <div><label class="block text-sm font-medium text-slate-300 mb-2"><i
+                                        class="far fa-calendar-check mr-2 text-amber-400"></i>Drop-off
+                                    Date</label><input type="date" id="car-dropoff-date" class="input-modern"></div>
+                            <div class="md:col-span-2"><label class="block text-sm font-medium text-slate-300 mb-2"><i
+                                        class="fas fa-car mr-2 text-amber-400"></i>Car
+                                    Type</label><select id="car-type" class="input-modern">
+                                    <option>Economy</option>
+                                    <option>Compact</option>
+                                    <option>Sedan</option>
+                                    <option>SUV</option>
+                                    <option>Luxury</option>
+                                </select></div>
+                        </div><button onclick="searchCars()" class="btn-primary w-full text-lg"><span><i
+                                    class="fas fa-search mr-2"></i>Search
+                                Cars</span></button>
+                        <!-- Car Results -->
+                        <div id="car-results" class="mt-6 hidden"></div>
+                    </div>
+                    <!-- Flights Results -->
+                    <div id="flight-results" class="mt-6 hidden"></div>
+                    <!-- Hotel Results -->
+                    <div id="hotel-results" class="mt-6 hidden"></div>
+                </div>
+            </div>
+        </section>
+        <!-- Events Section -->
+        <section id="events" class="py-24 relative z-10">
+            <div class="max-w-7xl mx-auto px-6">
+                <div class="section-header">
+                    <div class="section-badge bg-rose-500/20 text-rose-300">
+                        🎉 Events</div>
+                    <h2 class="text-4xl md:text-5xl font-bold mb-4">2026
+                        Global Events</h2>
+                    <p class="text-slate-400 text-lg">Don't miss these
+                        incredible experiences</p>
+                </div>
+                <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8" id="events-container"></div>
+            </div>
+        </section>
+        <!-- Feedback Section -->
+        <section id="feedback" class="py-24 relative z-10">
+            <div class="max-w-3xl mx-auto px-6">
+                <div class="section-header">
+                    <div class="section-badge bg-pink-500/20 text-pink-300">
+                        💬 Feedback</div>
+                    <h2 class="text-4xl md:text-5xl font-bold mb-4">
+                        Share Your Experience</h2>
+                    <p class="text-slate-400 text-lg">Help us improve
+                        and inspire other travelers</p>
+                </div>
+                <div class="glass p-8">
+                    <form id="feedback-form" class="space-y-6">
+                        <!-- Star Rating -->
+                        <div class="text-center"><label class="block text-sm font-medium text-slate-300 mb-4">How
+                                would you rate your
+                                experience?</label>
+                            <div class="flex justify-center gap-2" id="star-rating"><button type="button"
+                                    class="star-btn text-4xl text-slate-600 hover:text-yellow-400 transition"
+                                    data-rating="1">★</button><button type="button"
+                                    class="star-btn text-4xl text-slate-600 hover:text-yellow-400 transition"
+                                    data-rating="2">★</button><button type="button"
+                                    class="star-btn text-4xl text-slate-600 hover:text-yellow-400 transition"
+                                    data-rating="3">★</button><button type="button"
+                                    class="star-btn text-4xl text-slate-600 hover:text-yellow-400 transition"
+                                    data-rating="4">★</button><button type="button"
+                                    class="star-btn text-4xl text-slate-600 hover:text-yellow-400 transition"
+                                    data-rating="5">★</button></div>
+                            <p class="text-sm text-slate-500 mt-2" id="rating-text">Click to rate</p>
+                        </div>
+                        <!-- Feedback Category -->
+                        <div><label class="block text-sm font-medium text-slate-300 mb-3">What's
+                                your feedback
+                                about?</label>
+                            <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                                <label class="feedback-category"><input type="radio" name="category" value="general"
+                                        class="hidden" checked><span
+                                        class="block p-4 bg-white/5 rounded-xl text-center cursor-pointer border border-transparent hover:border-indigo-500/50 transition"><span
+                                            class="text-2xl block mb-1">🌟</span><span
+                                            class="text-sm">General</span></span></label><label
+                                    class="feedback-category"><input type="radio" name="category" value="destinations"
+                                        class="hidden"><span
+                                        class="block p-4 bg-white/5 rounded-xl text-center cursor-pointer border border-transparent hover:border-indigo-500/50 transition"><span
+                                            class="text-2xl block mb-1">🗺️</span><span
+                                            class="text-sm">Destinations</span></span></label><label
+                                    class="feedback-category"><input type="radio" name="category" value="tools"
+                                        class="hidden"><span
+                                        class="block p-4 bg-white/5 rounded-xl text-center cursor-pointer border border-transparent hover:border-indigo-500/50 transition"><span
+                                            class="text-2xl block mb-1">🛠️</span><span
+                                            class="text-sm">Tools</span></span></label><label
+                                    class="feedback-category"><input type="radio" name="category" value="suggestion"
+                                        class="hidden"><span
+                                        class="block p-4 bg-white/5 rounded-xl text-center cursor-pointer border border-transparent hover:border-indigo-500/50 transition"><span
+                                            class="text-2xl block mb-1">💡</span><span
+                                            class="text-sm">Suggestion</span></span></label>
+                            </div>
+                        </div>
+                        <!-- Name & Email -->
+                        <div class="grid md:grid-cols-2 gap-4">
+                            <div><label class="block text-sm font-medium text-slate-300 mb-2">Your
+                                    Name</label><input type="text" id="feedback-name" placeholder="John Doe"
+                                    class="input-modern">
+                            </div>
+                            <div><label class="block text-sm font-medium text-slate-300 mb-2">Email
+                                    (optional)</label><input type="email" id="feedback-email"
+                                    placeholder="john@example.com" class="input-modern">
+                            </div>
+                        </div>
+                        <!-- Message -->
+                        <div><label class="block text-sm font-medium text-slate-300 mb-2">Your
+                                Feedback</label><textarea id="feedback-message" rows="4"
+                                placeholder="Tell us about your experience, suggestions, or anything you'd like to share..."
+                                class="input-modern" required></textarea>
+                        </div>
+                        <!-- Submit Button --><button type="submit" class="btn-primary w-full text-lg"><span><i
+                                    class="fas fa-paper-plane mr-2"></i>Submit
+                                Feedback</span></button>
+                    </form>
+                    <!-- Success Message -->
+                    <div id="feedback-success" class="hidden text-center py-12">
+                        <div
+                            class="w-20 h-20 bg-gradient-to-br from-emerald-500 to-teal-600 rounded-full flex items-center justify-center mx-auto mb-6 animate-bounce">
+                            <i class="fas fa-check text-4xl text-white"></i>
+                        </div>
+                        <h3 class="text-2xl font-bold mb-2">Thank
+                            You ! 🎉</h3>
+                        <p class="text-slate-400">Your feedback
+                            helps us improve WanderWave for
+                            everyone.</p><button onclick="resetFeedbackForm()" class="mt-6 btn-glass">Submit
+                            Another</button>
+                    </div>
+                </div>
+        </section>
+        
+<!-- Favorites Section -->
+<section id="favorites" class="py-24 relative z-10">
+  <div class="max-w-7xl mx-auto px-6">
+    <div class="section-header">
+      <div class="section-badge bg-pink-500/20 text-pink-300">❤️ Favorites</div>
+      <h2 class="text-4xl md:text-5xl font-bold mb-4">My Favorite Places</h2>
+      <p class="text-slate-400 text-lg">Your saved dream destinations</p>
+    </div>
+    <div id="favorites-container" class="grid md:grid-cols-2 lg:grid-cols-3 gap-8"></div>
+    <p id="no-favorites" class="text-center text-slate-500 mt-10 hidden">
+      You haven't added any favorites yet 🌍
+    </p>
+  </div>
+</section>
+
+<!-- Footer -->
+        <footer class="py-16 border-t border-white/10">
+            <div class="max-w-7xl mx-auto px-6 text-center">
+                <div class="flex justify-center gap-6 mb-8"><a href="#"
+                        class="w-12 h-12 bg-white/5 hover:bg-white/10 rounded-xl flex items-center justify-center transition"><i
+                            class="fab fa-facebook text-xl"></i></a><a href="#"
+                        class="w-12 h-12 bg-white/5 hover:bg-white/10 rounded-xl flex items-center justify-center transition"><i
+                            class="fab fa-twitter text-xl"></i></a><a href="#"
+                        class="w-12 h-12 bg-white/5 hover:bg-white/10 rounded-xl flex items-center justify-center transition"><i
+                            class="fab fa-instagram text-xl"></i></a>
+                </div>
+                <p class="text-slate-500">© 2025 WanderWave. Crafted
+                    with ❤️ for travelers worldwide.</p>
+            </div>
+        </footer>
+    </div>
+    <!-- Chatbot --><button class="chatbot-btn" id="chatbot-toggle">
+        <div class="pulse-ring"></div><i class="fas fa-comments text-2xl text-white"></i>
+    </button>
+    <div class="chatbot-window glass hidden" id="chatbot-window">
+        <div class="p-5 bg-gradient-to-r from-indigo-600 to-purple-600 flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center"><i
+                        class="fas fa-robot text-white"></i></div>
+                <div>
+                    <div class="font-bold">Travel Assistant</div>
+                    <div class="text-xs text-white/70">Always here to help</div>
+                </div>
+            </div><button id="chatbot-close" class="text-white/70 hover:text-white text-xl"><i
+                    class="fas fa-times"></i></button>
+        </div>
+        <div id="chatbot-messages" class="h-80 overflow-y-auto p-4 space-y-3 bg-slate-900"></div>
+        <form id="chatbot-form" class="p-4 bg-slate-800/50 flex gap-3"><input type="text" id="chatbot-input"
+                placeholder="Ask me anything..." class="flex-1 input-modern py-3"><button type="submit"
+                class="btn-primary px-5"><i class="fas fa-paper-plane"></i></button></form>
+    </div>
+    <script> // Data
+
+        const indiaDestinations = [{
+
+            name: 'Rishikesh',
+            subtitle: 'Uttarakhand',
+            image: 'https://images.unsplash.com/photo-1587974928442-77dc3e0dba72?w=600',
+            rating: 4.8,
+            reviews: 8765,
+            places: 'Laxman Jhula, Beatles Ashram',
+            activities: 'River rafting, Yoga',
+            bestTime: 'Sep-May',
+            tags: ['Adventure',
+                'Spiritual'],
+            foods: ['Aloo Puri',
+                'Chole Bhature',
+                'Kachori',
+                'Lassi',
+                'Thali'],
+            placesToVisit: [{
+                name: 'Laxman Jhula', type: 'Iconic Bridge'
+            }
+
+                ,
+            {
+                name: 'Beatles Ashram', type: 'Historic Site'
+            }
+
+                ,
+            {
+                name: 'Triveni Ghat', type: 'Sacred Ghat'
+            }
+
+                ,
+            {
+                name: 'Neelkanth Mahadev Temple', type: 'Temple'
+            }
+
+                ,
+            {
+                name: 'Ram Jhula', type: 'Suspension Bridge'
+            }
+
+            ]
+        }
+
+            ,
+        {
+
+            name: 'Manali',
+            subtitle: 'Himachal Pradesh',
+            image: 'https://images.unsplash.com/photo-1605649487212-47bdab064df7?w=600',
+            rating: 4.9,
+            reviews: 9234,
+            places: 'Rohtang Pass, Solang Valley',
+            activities: 'Skiing, Paragliding',
+            bestTime: 'Oct-Jun',
+            tags: ['Mountains',
+                'Snow'],
+            foods: ['Siddu',
+                'Dham',
+                'Trout Fish',
+                'Madra',
+                'Babru'],
+            placesToVisit: [{
+                name: 'Rohtang Pass', type: 'Mountain Pass'
+            }
+
+                ,
+            {
+                name: 'Solang Valley', type: 'Adventure Spot'
+            }
+
+                ,
+            {
+                name: 'Hadimba Temple', type: 'Ancient Temple'
+            }
+
+                ,
+            {
+                name: 'Old Manali', type: 'Hill Town'
+            }
+
+                ,
+            {
+                name: 'Jogini Waterfall', type: 'Waterfall'
+            }
+
+            ]
+        }
+
+            ,
+        {
+
+            name: 'Goa',
+            subtitle: 'India',
+            image: 'https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?w=600',
+            rating: 4.7,
+            reviews: 11234,
+            places: 'Baga Beach, Fort Aguada',
+            activities: 'Water sports, Nightlife',
+            bestTime: 'Nov-Feb',
+            tags: ['Beach',
+                'Party'],
+            foods: ['Fish Curry Rice',
+                'Bebinca',
+                'Prawn Balchão',
+                'Vindaloo',
+                'Feni'],
+            placesToVisit: [{
+                name: 'Baga Beach', type: 'Popular Beach'
+            }
+
+                ,
+            {
+                name: 'Fort Aguada', type: 'Historic Fort'
+            }
+
+                ,
+            {
+                name: 'Basilica of Bom Jesus', type: 'UNESCO Site'
+            }
+
+                ,
+            {
+                name: 'Dudhsagar Falls', type: 'Waterfall'
+            }
+
+                ,
+            {
+                name: 'Anjuna Flea Market', type: 'Market'
+            }
+
+            ]
+        }
+
+            ,
+        {
+
+            name: 'Ladakh',
+            subtitle: 'India',
+            image: 'https://images.unsplash.com/photo-1506197603052-3cc9c3a201bd?w=600',
+            rating: 4.9,
+            reviews: 7890,
+            places: 'Pangong Lake, Nubra Valley',
+            activities: 'Bike tours, Camping',
+            bestTime: 'May-Sep',
+            tags: ['Adventure',
+                'Scenic'],
+            foods: ['Thukpa',
+                'Momos',
+                'Butter Tea',
+                'Skyu',
+                'Chhurpi'],
+            placesToVisit: [{
+                name: 'Pangong Lake', type: 'High Altitude Lake'
+            }
+
+                ,
+            {
+                name: 'Nubra Valley', type: 'Desert Valley'
+            }
+
+                ,
+            {
+                name: 'Khardung La', type: 'Mountain Pass'
+            }
+
+                ,
+            {
+                name: 'Thiksey Monastery', type: 'Buddhist Monastery'
+            }
+
+                ,
+            {
+                name: 'Magnetic Hill', type: 'Natural Wonder'
+            }
+
+            ]
+        }
+
+            ,
+        {
+
+            name: 'Jaipur',
+            subtitle: 'Rajasthan',
+            image: 'https://images.unsplash.com/photo-1477587458883-47145ed94245?w=600',
+            rating: 4.6,
+            reviews: 10234,
+            places: 'Amber Fort, Hawa Mahal',
+            activities: 'Heritage tours, Shopping',
+            bestTime: 'Oct-Mar',
+            tags: ['Heritage',
+                'Culture'],
+            foods: ['Dal Baati Churma',
+                'Ghewar',
+                'Laal Maas',
+                'Pyaaz Kachori',
+                'Kulfi'],
+            placesToVisit: [{
+                name: 'Amber Fort', type: 'Majestic Fort'
+            }
+
+                ,
+            {
+                name: 'Hawa Mahal', type: 'Palace of Winds'
+            }
+
+                ,
+            {
+                name: 'City Palace', type: 'Royal Palace'
+            }
+
+                ,
+            {
+                name: 'Jantar Mantar', type: 'Observatory'
+            }
+
+                ,
+            {
+                name: 'Nahargarh Fort', type: 'Hilltop Fort'
+            }
+
+            ]
+        }
+
+            ,
+        {
+
+            name: 'Kerala',
+            subtitle: "God's Own Country",
+            image: 'https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?w=600',
+            rating: 4.8,
+            reviews: 9876,
+            places: 'Alleppey, Munnar',
+            activities: 'Houseboat, Ayurveda',
+            bestTime: 'Sep-Mar',
+            tags: ['Nature',
+                'Relaxation'],
+            foods: ['Appam & Stew',
+                'Karimeen Pollichathu',
+                'Puttu',
+                'Payasam',
+                'Banana Chips'],
+            placesToVisit: [{
+                name: 'Alleppey Backwaters', type: 'Scenic Waterways'
+            }
+
+                ,
+            {
+                name: 'Munnar Tea Gardens', type: 'Hill Station'
+            }
+
+                ,
+            {
+                name: 'Periyar Wildlife', type: 'National Park'
+            }
+
+                ,
+            {
+                name: 'Fort Kochi', type: 'Historic Town'
+            }
+
+                ,
+            {
+                name: 'Varkala Beach', type: 'Cliff Beach'
+            }
+
+            ]
+        }
+
+        ];
+
+        const worldDestinations = [{
+
+            name: 'Paris',
+            subtitle: 'France',
+            image: 'https://images.unsplash.com/photo-1502602898657-3e91760cbb34?w=600',
+            rating: 4.9,
+            reviews: 15892,
+            places: 'Eiffel Tower, Louvre',
+            activities: 'Seine cruises, Cafés',
+            bestTime: 'Apr-Oct',
+            tags: ['Romance',
+                'Art'],
+            foods: ['Croissants',
+                'Escargot',
+                'Crêpes',
+                'Macarons',
+                'Baguette'],
+            placesToVisit: [{
+                name: 'Eiffel Tower', type: 'Iconic Landmark'
+            }
+
+                ,
+            {
+                name: 'Louvre Museum', type: 'World-class Museum'
+            }
+
+                ,
+            {
+                name: 'Notre-Dame', type: 'Gothic Cathedral'
+            }
+
+                ,
+            {
+                name: 'Champs-Élysées', type: 'Famous Avenue'
+            }
+
+                ,
+            {
+                name: 'Montmartre', type: 'Artist Quarter'
+            }
+
+            ]
+        }
+
+            ,
+        {
+
+            name: 'Tokyo',
+            subtitle: 'Japan',
+            image: 'https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?w=600',
+            rating: 4.8,
+            reviews: 14234,
+            places: 'Shibuya, Senso-ji',
+            activities: 'Cherry blossom, Sushi',
+            bestTime: 'Mar-May',
+            tags: ['Culture',
+                'Modern'],
+            foods: ['Sushi',
+                'Ramen',
+                'Tempura',
+                'Takoyaki',
+                'Matcha Desserts'],
+            placesToVisit: [{
+                name: 'Shibuya Crossing', type: 'Famous Intersection'
+            }
+
+                ,
+            {
+                name: 'Senso-ji Temple', type: 'Ancient Temple'
+            }
+
+                ,
+            {
+                name: 'Tokyo Skytree', type: 'Observation Tower'
+            }
+
+                ,
+            {
+                name: 'Meiji Shrine', type: 'Shinto Shrine'
+            }
+
+                ,
+            {
+                name: 'Akihabara', type: 'Tech District'
+            }
+
+            ]
+        }
+
+            ,
+        {
+
+            name: 'New York',
+            subtitle: 'USA',
+            image: 'https://images.unsplash.com/photo-1496442226666-8d4d0e62e6e9?w=600',
+            rating: 4.7,
+            reviews: 16543,
+            places: 'Times Square, Central Park',
+            activities: 'Broadway, Museums',
+            bestTime: 'Apr-Jun',
+            tags: ['City',
+                'Entertainment'],
+            foods: ['NY Pizza',
+                'Bagels',
+                'Cheesecake',
+                'Hot Dogs',
+                'Pastrami Sandwich'],
+            placesToVisit: [{
+                name: 'Times Square', type: 'Entertainment Hub'
+            }
+
+                ,
+            {
+                name: 'Central Park', type: 'Urban Park'
+            }
+
+                ,
+            {
+                name: 'Statue of Liberty', type: 'National Monument'
+            }
+
+                ,
+            {
+                name: 'Empire State Building', type: 'Iconic Skyscraper'
+            }
+
+                ,
+            {
+                name: 'Brooklyn Bridge', type: 'Historic Bridge'
+            }
+
+            ]
+        }
+
+            ,
+        {
+
+            name: 'Dubai',
+            subtitle: 'UAE',
+            image: 'https://images.unsplash.com/photo-1512453979798-5ea266f8880c?w=600',
+            rating: 4.7,
+            reviews: 12321,
+            places: 'Burj Khalifa, Palm',
+            activities: 'Desert safari, Shopping',
+            bestTime: 'Nov-Mar',
+            tags: ['Luxury',
+                'Modern'],
+            foods: ['Shawarma',
+                'Hummus',
+                'Al Machboos',
+                'Luqaimat',
+                'Camel Milk'],
+            placesToVisit: [{
+                name: 'Burj Khalifa', type: 'Tallest Building'
+            }
+
+                ,
+            {
+                name: 'Palm Jumeirah', type: 'Man-made Island'
+            }
+
+                ,
+            {
+                name: 'Dubai Mall', type: 'Mega Mall'
+            }
+
+                ,
+            {
+                name: 'Dubai Marina', type: 'Waterfront'
+            }
+
+                ,
+            {
+                name: 'Desert Safari', type: 'Adventure'
+            }
+
+            ]
+        }
+
+            ,
+        {
+
+            name: 'Bali',
+            subtitle: 'Indonesia',
+            image: 'https://images.unsplash.com/photo-1537996194471-e657df975ab4?w=600',
+            rating: 4.8,
+            reviews: 11765,
+            places: 'Ubud, Tanah Lot',
+            activities: 'Surfing, Temples',
+            bestTime: 'Apr-Oct',
+            tags: ['Beach',
+                'Spiritual'],
+            foods: ['Nasi Goreng',
+                'Satay',
+                'Babi Guling',
+                'Gado Gado',
+                'Pisang Goreng'],
+            placesToVisit: [{
+                name: 'Ubud Rice Terraces', type: 'UNESCO Landscape'
+            }
+
+                ,
+            {
+                name: 'Tanah Lot Temple', type: 'Sea Temple'
+            }
+
+                ,
+            {
+                name: 'Uluwatu Temple', type: 'Cliff Temple'
+            }
+
+                ,
+            {
+                name: 'Seminyak Beach', type: 'Popular Beach'
+            }
+
+                ,
+            {
+                name: 'Sacred Monkey Forest', type: 'Nature Reserve'
+            }
+
+            ]
+        }
+
+            ,
+        {
+
+            name: 'Santorini',
+            subtitle: 'Greece',
+            image: 'https://images.unsplash.com/photo-1570077188670-e3a8d69ac5ff?w=600',
+            rating: 4.9,
+            reviews: 8934,
+            places: 'Oia, Fira',
+            activities: 'Sunset views, Wine',
+            bestTime: 'May-Oct',
+            tags: ['Romance',
+                'Views'],
+            foods: ['Moussaka',
+                'Gyros',
+                'Souvlaki',
+                'Baklava',
+                'Greek Salad'],
+            placesToVisit: [{
+                name: 'Oia Village', type: 'Sunset Spot'
+            }
+
+                ,
+            {
+                name: 'Fira Town', type: 'Capital Town'
+            }
+
+                ,
+            {
+                name: 'Red Beach', type: 'Unique Beach'
+            }
+
+                ,
+            {
+                name: 'Akrotiri Ruins', type: 'Ancient Site'
+            }
+
+                ,
+            {
+                name: 'Santo Wines', type: 'Winery'
+            }
+
+            ]
+        }
+
+        ];
+
+        const events2026 = [{
+            name: 'FIFA World Cup', date: 'Jun 11 - Jul 19', location: 'USA, Canada, Mexico', icon: 'fa-futbol', gradient: 'from-emerald-500 to-teal-600'
+        }
+
+            ,
+        {
+            name: 'Winter Olympics', date: 'Feb 6-22', location: 'Milan-Cortina, Italy', icon: 'fa-skiing', gradient: 'from-blue-500 to-cyan-600'
+        }
+
+            ,
+        {
+            name: 'Rio Carnival', date: 'Feb 13-16', location: 'Rio, Brazil', icon: 'fa-masks-theater', gradient: 'from-yellow-500 to-orange-600'
+        }
+
+            ,
+        {
+            name: 'Cherry Blossom', date: 'Mar-Apr', location: 'Tokyo, Japan', icon: 'fa-tree', gradient: 'from-pink-400 to-rose-500'
+        }
+
+            ,
+        {
+            name: 'Oktoberfest', date: 'Sep 19 - Oct 4', location: 'Munich, Germany', icon: 'fa-beer-mug-empty', gradient: 'from-amber-500 to-yellow-600'
+        }
+
+            ,
+        {
+            name: 'Diwali Festival', date: 'November', location: 'India', icon: 'fa-fire', gradient: 'from-orange-500 to-red-600'
+        }
+
+        ];
+
+        const exchangeRates = {
+            USD: {
+                EUR: 0.92, GBP: 0.79, INR: 83.12
+            }
+
+            ,
+            EUR: {
+                USD: 1.09, GBP: 0.86, INR: 90.45
+            }
+
+            ,
+            GBP: {
+                USD: 1.27, EUR: 1.16, INR: 105.50
+            }
+
+            ,
+            INR: {
+                USD: 0.012, EUR: 0.011, GBP: 0.0095
+            }
+        }
+
+            ;
+
+        let trips = JSON.parse(localStorage.getItem('wanderwave_trips') || '[]');
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            renderDestinations();
+            renderEvents();
+            renderTrips();
+            initChatbot();
+            setupEventListeners();
+            setupScrollEffects();
+        });
+
+        function setupEventListeners() {
+            document.getElementById('login-form').addEventListener('submit', handleLogin);
+            document.getElementById('logout-btn').addEventListener('click', logout);
+            document.getElementById('logout-btn-mobile')?.addEventListener('click', logout);
+            document.getElementById('menu-btn').addEventListener('click', () => document.getElementById('mobile-menu').classList.add('open'));
+            document.getElementById('close-menu').addEventListener('click', () => document.getElementById('mobile-menu').classList.remove('open'));
+            document.querySelectorAll('.mobile-link').forEach(link => link.addEventListener('click', () => document.getElementById('mobile-menu').classList.remove('open')));
+            document.querySelectorAll('.tab-modern').forEach(btn => btn.addEventListener('click', handleTabClick));
+            document.getElementById('trip-form').addEventListener('submit', saveTrip);
+            document.getElementById('convert-btn').addEventListener('click', convertCurrency);
+            document.getElementById('calculate-budget-btn').addEventListener('click', calculateBudget);
+            document.getElementById('chatbot-toggle').addEventListener('click', () => document.getElementById('chatbot-window').classList.toggle('hidden'));
+            document.getElementById('chatbot-close').addEventListener('click', () => document.getElementById('chatbot-window').classList.add('hidden'));
+            document.getElementById('chatbot-form').addEventListener('submit', handleChatSubmit);
+
+            // Search & Filter
+            document.getElementById('search-btn').addEventListener('click', searchDestinations);
+            document.getElementById('location-search').addEventListener('input', searchDestinations);
+            document.getElementById('category-filter').addEventListener('change', searchDestinations);
+
+            // Feedback form
+            document.getElementById('feedback-form').addEventListener('submit', handleFeedbackSubmit);
+            setupStarRating();
+            setupFeedbackCategories();
+
+            // Booking tabs
+            document.querySelectorAll('.booking-tab').forEach(tab => {
+                tab.addEventListener('click', () => {
+                    document.querySelectorAll('.booking-tab').forEach(t => t.classList.remove('active'));
+                    document.querySelectorAll('.booking-form').forEach(f => f.classList.add('hidden'));
+                    tab.classList.add('active');
+                    document.getElementById('booking-' + tab.dataset.booking).classList.remove('hidden');
+                });
+            });
+        }
+
+        function setupScrollEffects() {
+            window.addEventListener('scroll', () => {
+                const navbar = document.getElementById('navbar');
+                navbar.classList.toggle('scrolled', window.scrollY > 50);
+            });
+        }
+
+        function handleLogin(e) {
+            e.preventDefault();
+            document.getElementById('login-page').classList.add('hidden');
+            document.getElementById('main-app').classList.remove('hidden');
+            showToast('Welcome to WanderWave! 🌍', 'success');
+        }
+
+        function handleTabClick(e) {
+            document.querySelectorAll('.tab-modern').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.add('hidden'));
+            e.target.classList.add('active');
+            document.getElementById(e.target.dataset.tab + '-tab').classList.remove('hidden');
+        }
+
+        function renderDestinations() {
+            document.getElementById('india-destinations').innerHTML = indiaDestinations.map(createDestinationCard).join('');
+            document.getElementById('world-destinations').innerHTML = worldDestinations.map(createDestinationCard).join('');
+        }
+
+        function getWeather(destination) {
+            // Mock weather logic based on name to be consistent
+            const conditions = ['☀️ Sunny',
+                '⛅ Partly Cloudy',
+                '☁️ Cloudy',
+                '🌦️ Showers'];
+            const nameSum = destination.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+
+            // Generate pseudo-random consistent weather
+            const temp = 20 + (nameSum % 15);
+            const condition = conditions[nameSum % conditions.length];
+
+            return {
+                temp,
+                condition
+            }
+
+                ;
+        }
+
+        function createDestinationCard(dest) {
+            const foodsJson = JSON.stringify(dest.foods || []).replace(/"/g, '&quot;');
+            const placesJson = JSON.stringify(dest.placesToVisit || []).replace(/"/g, '&quot;');
+
+            const weather = getWeather(dest.name);
+
+            return ` <div class="destination-card group" > <div class="image-container" > <img src="${dest.image}" alt="${dest.name}" loading="lazy" > <div class="image-overlay" ></div> <div class="rating-badge" ><i class="fas fa-star text-yellow-400" ></i> ${dest.rating
+                }
+
+                    </div> <!-- Weather Badge --> <div class="absolute top-4 right-4 bg-white/10 backdrop-blur-md px-3 py-1.5 rounded-full text-white text-xs font-medium border border-white/20 flex items-center gap-2" > <span>${weather.condition.split(' ')[0]
+                }
+
+                    </span> <span>${weather.temp
+                }
+
+                    °C</span> </div> <div class="absolute bottom-4 left-4 right-4" > <h3 class="text-2xl font-bold text-white" >${dest.name
+                }
+
+                    </h3> <p class="text-slate-300 text-sm" >${dest.subtitle
+                }
+
+                    </p> </div> </div> <div class="p-6 space-y-4" > <div class="flex flex-wrap gap-2" > ${dest.tags.map(t => `<span class="px-3 py-1 bg-indigo-500/20 text-indigo-300 rounded-full text-xs font-medium" > ${t
+                    }
+
+                            </span> `).join('')
+                }
+
+                    </div> <div class="space-y-2 text-sm text-slate-400" > <p><i class="fas fa-map-marker-alt text-indigo-400 mr-2" ></i>${dest.places
+                }
+
+                    </p> <p><i class="fas fa-hiking text-purple-400 mr-2" ></i>${dest.activities
+                }
+
+                    </p> <p><i class="fas fa-calendar text-cyan-400 mr-2" ></i>Best: ${dest.bestTime
+                }
+
+                    </p> <p><i class="fas fa-utensils text-orange-400 mr-2" ></i>${(dest.foods || []).slice(0, 3).join(', ')
+                }
+
+                    </p> </div> <div class="grid grid-cols-4 gap-2 pt-2" > <button onclick="showPlaces('${dest.name}', ${placesJson})" class="py-3 bg-emerald-500/20 text-emerald-300 rounded-xl font-medium hover:bg-emerald-500/30 transition text-xs md:text-sm flex flex-col md:flex-row items-center justify-center gap-1" ><i class="fas fa-map-marked-alt" ></i>Places</button> <button onclick="showHotels('${dest.name}')" class="py-3 bg-indigo-500/20 text-indigo-300 rounded-xl font-medium hover:bg-indigo-500/30 transition text-xs md:text-sm flex flex-col md:flex-row items-center justify-center gap-1" ><i class="fas fa-hotel" ></i>Hotels</button> <button onclick="showFoods('${dest.name}', ${foodsJson})" class="py-3 bg-orange-500/20 text-orange-300 rounded-xl font-medium hover:bg-orange-500/30 transition text-xs md:text-sm flex flex-col md:flex-row items-center justify-center gap-1" ><i class="fas fa-utensils" ></i>Food</button> <button onclick="showMap('${dest.name}')" class="py-3 bg-blue-500/20 text-blue-300 rounded-xl font-medium hover:bg-blue-500/30 transition text-xs md:text-sm flex flex-col md:flex-row items-center justify-center gap-1" ><i class="fas fa-map-location-dot" ></i>Map</button> </div> </div> </div> `;
+        }
+
+        function showMap(destination) {
+            const modal = document.createElement('div');
+            modal.className = 'fixed inset-0 z-50 flex items-center justify-center p-4';
+
+            modal.innerHTML = ` <div class="absolute inset-0 bg-black/80 backdrop-blur-sm" onclick="this.parentElement.remove()" ></div> <div class="relative glass p-2 w-full max-w-4xl h-[80vh] animate-scale-in flex flex-col" > <div class="flex justify-between items-center p-4" > <h3 class="text-2xl font-bold text-white flex items-center" ><i class="fas fa-map-location-dot text-blue-400 mr-3" ></i>Map of ${destination
+                }
+
+                    </h3> <button onclick="this.closest('.fixed').remove()" class="text-slate-400 hover:text-white text-xl" ><i class="fas fa-times" ></i></button> </div> <div class="flex-1 bg-slate-900 rounded-xl overflow-hidden relative border border-white/10" > <iframe width="100%"
+                    height="100%"
+                    frameborder="0"
+                    style="border:0; filter: invert(90%) hue-rotate(180deg) contrast(90%);"
+                    src="https://maps.google.com/maps?q=${encodeURIComponent(destination)}&t=&z=13&ie=UTF8&iwloc=&output=embed" > </iframe> <div class="absolute top-4 right-4 bg-black/70 text-white text-xs px-3 py-1 rounded-full backdrop-blur pointer-events-none" > <i class="fas fa-info-circle mr-1" ></i> Dark Mode Map </div> </div> </div> `;
+            document.body.appendChild(modal);
+
+            showToast(`Opening map for ${destination
+                }
+
+                        ... 🗺️`, 'success');
+        }
+
+        function renderEvents() {
+            document.getElementById('events-container').innerHTML = events2026.map(e => ` <div class="event-card glass-card overflow-hidden" > <div class="gradient-bg bg-gradient-to-br ${e.gradient}" > <i class="fas ${e.icon} text-5xl text-white/90" ></i> </div> <div class="p-6" > <h3 class="text-xl font-bold mb-2" >${e.name
+                }
+
+                        </h3> <p class="text-slate-400 text-sm mb-1" ><i class="far fa-calendar mr-2" ></i>${e.date
+                }
+
+                        </p> <p class="text-slate-400 text-sm" ><i class="fas fa-map-marker-alt mr-2" ></i>${e.location
+                }
+
+                        </p> </div> </div> `).join('');
+        }
+
+        function renderTrips() {
+            const container = document.getElementById('itineraries-list');
+
+            if (trips.length === 0) {
+                container.innerHTML = `<div class="glass p-12 text-center" ><div class="text-6xl mb-4" >🧳</div><p class="text-slate-400" >No trips yet. Start planning !</p></div>`;
+                return;
+            }
+
+            container.innerHTML = trips.map((trip, i) => ` <div class="glass p-6 flex justify-between items-center group hover:border-indigo-500/30 transition" > <div> <h4 class="text-xl font-bold" >${trip.destination
+                }
+
+                        </h4> <p class="text-slate-400 text-sm" ><i class="far fa-calendar mr-2" ></i>${trip.startDate
+                }
+
+                        → ${trip.endDate
+                }
+
+                        • <i class="fas fa-dollar-sign ml-2 mr-1" ></i>${trip.budget
+                }
+
+                        </p> </div> <button onclick="deleteTrip(${i})" class="opacity-0 group-hover:opacity-100 text-rose-400 hover:text-rose-300 transition" ><i class="fas fa-trash-alt text-xl" ></i></button> </div> `).join('');
+        }
+
+        function saveTrip(e) {
+            e.preventDefault();
+
+            trips.unshift({
+                destination: document.getElementById('destination').value,
+                budget: document.getElementById('budget').value,
+                startDate: document.getElementById('start-date').value,
+                endDate: document.getElementById('end-date').value,
+                notes: document.getElementById('notes').value
+            });
+            localStorage.setItem('wanderwave_trips', JSON.stringify(trips));
+            renderTrips();
+            e.target.reset();
+            showToast('Trip saved! ✈️', 'success');
+        }
+
+        function deleteTrip(i) {
+            if (confirm('Delete this trip?')) {
+                trips.splice(i, 1);
+                localStorage.setItem('wanderwave_trips', JSON.stringify(trips));
+                renderTrips();
+                showToast('Trip deleted', 'success');
+            }
+        }
+
+        function convertCurrency() {
+            const amount = parseFloat(document.getElementById('currency-amount').value);
+            const from = document.getElementById('from-currency').value;
+            const to = document.getElementById('to-currency').value;
+            if (from === to) return showToast('Select different currencies', 'error');
+            const rate = exchangeRates[from]?.[to] || 1;
+
+            document.getElementById('converted-amount').textContent = `${to
+                }
+
+                ${(amount * rate).toFixed(2)
+                }
+
+                `;
+
+            document.getElementById('exchange-rate').textContent = `1 ${from
+                }
+
+                =${rate.toFixed(4)
+                }
+
+                ${to
+                }
+
+                `;
+            document.getElementById('conversion-result').classList.remove('hidden');
+        }
+
+        function calculateBudget() {
+            const total = parseFloat(document.getElementById('total-budget').value);
+
+            const values = [{
+                icon: '🏨', label: 'Accommodation', pct: parseFloat(document.getElementById('accommodation-percent').value)
+            }
+
+                ,
+            {
+                icon: '🍽️', label: 'Food', pct: parseFloat(document.getElementById('food-percent').value)
+            }
+
+                ,
+            {
+                icon: '🚗', label: 'Transport', pct: parseFloat(document.getElementById('transport-percent').value)
+            }
+
+                ,
+            {
+                icon: '🎯', label: 'Activities', pct: parseFloat(document.getElementById('activities-percent').value)
+            }
+
+            ];
+
+            document.getElementById('budget-breakdown').innerHTML = values.map(v => ` <div class="p-4 bg-white/5 rounded-xl flex justify-between items-center" > <span class="flex items-center gap-3" ><span class="text-xl" >${v.icon
+                }
+
+            </span>${v.label
+                }
+
+            </span> <span class="font-bold text-lg" >$${(total * v.pct / 100).toFixed(0)
+                }
+
+            </span> </div> `).join('');
+            document.getElementById('budget-breakdown').classList.remove('hidden');
+        }
+
+        function initChatbot() {
+            addBotMessage("Hey! 👋 I'm your travel assistant. Ask me anything about destinations, packing, or budgeting!");
+        }
+
+        function handleChatSubmit(e) {
+            e.preventDefault();
+            const input = document.getElementById('chatbot-input');
+            const msg = input.value.trim();
+            if (!msg) return;
+            addUserMessage(msg);
+            input.value = '';
+
+            setTimeout(() => {
+                const lower = msg.toLowerCase();
+                let response = "I can help with destinations, packing tips, budgets and more! Try asking about a specific place.";
+                if (lower.includes('hi') || lower.includes('hello')) response = "Hello! 👋 Ready to plan your next adventure?";
+                else if (lower.includes('budget')) response = "💰 Use our Budget Planner tool! It helps you allocate expenses for accommodation, food, transport & activities.";
+                else if (lower.includes('pack')) response = "🎒 Pro tip: Roll your clothes to save space! Don't forget travel adapters and copies of your documents.";
+                else if (lower.includes('india')) response = "🇮🇳 India is amazing! Try Goa for beaches, Ladakh for mountains, or Kerala for backwaters!";
+                else if (lower.includes('europe')) response = "🇪🇺 Europe in spring is magical! Paris, Santorini, and Barcelona are must-visits!";
+                addBotMessage(response);
+            }
+
+                , 800);
+        }
+
+        function addUserMessage(text) {
+            document.getElementById('chatbot-messages').innerHTML += `<div class="flex justify-end" ><div class="bg-indigo-600 text-white px-4 py-3 rounded-2xl rounded-br-md max-w-[80%]" >${text
+                }
+
+            </div></div>`;
+            scrollChat();
+        }
+
+        function addBotMessage(text) {
+            document.getElementById('chatbot-messages').innerHTML += `<div class="flex" ><div class="bg-slate-700 text-white px-4 py-3 rounded-2xl rounded-bl-md max-w-[80%]" >${text
+                }
+
+            </div></div>`;
+            scrollChat();
+        }
+
+        function scrollChat() {
+            document.getElementById('chatbot-messages').scrollTop = document.getElementById('chatbot-messages').scrollHeight;
+        }
+
+        function openBooking(dest, type) {
+            const url = type === 'hotels' ? `https: //www.booking.com/searchresults.html?ss=${encodeURIComponent(dest)}` : `https://www.tripadvisor.com/Search?q=${encodeURIComponent(dest + ' restaurants')}`;
+            window.open(url, '_blank');
+
+            showToast(`Opening ${type
+                }
+
+                for ${dest
+                }
+
+                ...`, 'success');
+        }
+
+        function searchDestinations() {
+            const query = document.getElementById('location-search').value.toLowerCase();
+            const category = document.getElementById('category-filter').value;
+
+            const filterList = (list) => list.filter(d => {
+                const matchesQuery = !query || d.name.toLowerCase().includes(query) || d.subtitle.toLowerCase().includes(query) || d.tags.some(t => t.toLowerCase().includes(query));
+
+                const matchesCategory = category === 'all' || d.tags.some(t => t.toLowerCase().includes(category)) || d.activities.toLowerCase().includes(category);
+
+                return matchesQuery && matchesCategory;
+            });
+
+            document.getElementById('india-destinations').innerHTML = filterList(indiaDestinations).map(createDestinationCard).join('') || '<div class="col-span-full text-center py-12 glass"><div class="text-4xl mb-3">🔍</div><p class="text-slate-400">No destinations found</p></div>';
+            document.getElementById('world-destinations').innerHTML = filterList(worldDestinations).map(createDestinationCard).join('') || '<div class="col-span-full text-center py-12 glass"><div class="text-4xl mb-3">🔍</div><p class="text-slate-400">No destinations found</p></div>';
+        }
+
+        function showFoods(destination, foods) {
+            const foodEmojis = ['🍛', '🍜', '🥘', '🍲', '🍱', '🥗', '🍝', '🍰', '🧁', '☕'];
+            const modal = document.createElement('div');
+            modal.className = 'fixed inset-0 z-50 flex items-center justify-center p-4';
+
+            modal.innerHTML = ` <div class="absolute inset-0 bg-black/70 backdrop-blur-sm" onclick="this.parentElement.remove()" ></div> <div class="relative glass p-8 max-w-md w-full animate-scale-in" > <button onclick="this.closest('.fixed').remove()" class="absolute top-4 right-4 text-slate-400 hover:text-white text-xl" ><i class="fas fa-times" ></i></button> <div class="text-center mb-6" > <div class="text-5xl mb-3" >🍽️</div> <h3 class="text-2xl font-bold" >Famous Foods of ${destination
+                }
+
+            </h3> <p class="text-slate-400 text-sm mt-1" >Must-try local delicacies</p> </div> <div class="space-y-3" > ${foods.map((food, i) => ` <div onclick="window.open('https://www.google.com/search?q=${encodeURIComponent(food + ' food ' + destination)}', '_blank')" class="cursor-pointer flex items-center gap-4 p-4 bg-white/5 rounded-xl hover:bg-white/10 transition" > <span class="text-3xl" >${foodEmojis[i % foodEmojis.length]
+                    }
+
+                    </span> <div> <div class="font-semibold text-white" >${food
+                    }
+
+                    </div> <div class="text-xs text-slate-400" >Local specialty</div> </div> </div> `).join('')
+                }
+
+            </div> <p class="text-center text-slate-500 text-sm mt-6" > <i class="fas fa-info-circle mr-1" ></i> Ask locals for the best places to eat ! </p> </div> `;
+            document.body.appendChild(modal);
+
+            showToast(`Discover delicious food in ${destination
+                }
+
+                ! 🍽️`, 'success');
+        }
+
+        function showHotels(destination) {
+            const hotels = [{
+                name: `${destination
+                    }
+
+                Grand Resort`, rating: 4.8, price: 8500, type: '5 Star'
+            }
+
+                ,
+            {
+                name: `The ${destination
+                    }
+
+            Palace`, rating: 4.7, price: 6500, type: '4 Star'
+            }
+
+                ,
+            {
+                name: `${destination
+                    }
+
+        Inn`, rating: 4.3, price: 3500, type: '3 Star'
+            }
+
+                ,
+            {
+                name: `Budget Stay ${destination
+                    }
+
+        `, rating: 4.0, price: 1500, type: 'Budget'
+            }
+
+            ];
+
+            const modal = document.createElement('div');
+            modal.className = 'fixed inset-0 z-50 flex items-center justify-center p-4';
+
+            modal.innerHTML = ` <div class="absolute inset-0 bg-black/70 backdrop-blur-sm" onclick="this.parentElement.remove()" ></div> <div class="relative glass p-8 max-w-lg w-full animate-scale-in" > <button onclick="this.closest('.fixed').remove()" class="absolute top-4 right-4 text-slate-400 hover:text-white text-xl" ><i class="fas fa-times" ></i></button> <div class="text-center mb-6" > <div class="text-5xl mb-3" >🏨</div> <h3 class="text-2xl font-bold" >Hotels in ${destination
+                }
+
+        </h3> <p class="text-slate-400 text-sm mt-1" >Top rated accommodations</p> </div> <div class="space-y-3" > ${hotels.map(h => ` <div onclick="window.open('https://www.google.com/search?q=${encodeURIComponent(h.name + ' hotel ' + destination + ' booking')}', '_blank')" class="cursor-pointer flex items-center justify-between p-4 bg-white/5 rounded-xl hover:bg-white/10 transition" > <div class="flex items-center gap-4" > <span class="text-3xl" >🏨</span> <div> <div class="font-semibold text-white" >${h.name
+                    }
+
+                </div> <div class="flex items-center gap-2 text-sm" > <span class="text-yellow-400" >★ ${h.rating
+                    }
+
+                </span> <span class="text-slate-400" >${h.type
+                    }
+
+                </span> </div> </div> </div> <div class="text-right" > <div class="font-bold text-emerald-400" >₹${h.price.toLocaleString()
+                    }
+
+                </div> <div class="text-xs text-slate-400" >/night</div> </div> </div> `).join('')
+                }
+
+        </div> </div> `;
+            document.body.appendChild(modal);
+
+            showToast(`Found hotels in ${destination
+                }
+
+            ! 🏨`, 'success');
+        }
+
+        function showPlaces(destination, places) {
+            const getIcon = (type) => {
+                const lowerType = type.toLowerCase();
+                if (lowerType.includes('beach')) return '🏖️';
+                if (lowerType.includes('temple') || lowerType.includes('monastery') || lowerType.includes('cathedral') || lowerType.includes('shrine')) return '🕍';
+                if (lowerType.includes('fort') || lowerType.includes('palace') || lowerType.includes('historic') || lowerType.includes('monument')) return '🏰';
+                if (lowerType.includes('mountain') || lowerType.includes('hill')) return '⛰️';
+                if (lowerType.includes('water') || lowerType.includes('lake') || lowerType.includes('river')) return '💧';
+                if (lowerType.includes('market') || lowerType.includes('shop')) return '🛍️';
+                if (lowerType.includes('museum') || lowerType.includes('art')) return '🖼️';
+                return '📍';
+            }
+
+                ;
+
+            const modal = document.createElement('div');
+            modal.className = 'fixed inset-0 z-50 flex items-center justify-center p-4';
+
+            modal.innerHTML = ` <div class="absolute inset-0 bg-black/70 backdrop-blur-sm" onclick="this.parentElement.remove()" ></div> <div class="relative glass p-8 max-w-md w-full animate-scale-in" > <button onclick="this.closest('.fixed').remove()" class="absolute top-4 right-4 text-slate-400 hover:text-white text-xl" ><i class="fas fa-times" ></i></button> <div class="text-center mb-6" > <div class="text-5xl mb-3" >🗺️</div> <h3 class="text-2xl font-bold" >Top Places in ${destination
+                }
+
+            </h3> <p class="text-slate-400 text-sm mt-1" >Must-visit attractions</p> </div> <div class="space-y-3" > ${places.map(place => ` <div onclick="window.open('https://www.google.com/search?q=${encodeURIComponent(place.name + ' ' + destination + ' tickets info')}', '_blank')" class="cursor-pointer flex items-center gap-4 p-4 bg-white/5 rounded-xl hover:bg-white/10 transition" > <span class="text-3xl" >${getIcon(place.type)
+                    }
+
+                    </span> <div> <div class="font-semibold text-white" >${place.name
+                    }
+
+                    </div> <div class="text-xs text-slate-400" >${place.type
+                    }
+
+                    </div> </div> </div> `).join('')
+                }
+
+            </div> <p class="text-center text-slate-500 text-sm mt-6" > <i class="fas fa-camera mr-1" ></i> Don't forget your camera!
+ </p> </div> `;
+            document.body.appendChild(modal);
+
+            showToast(`Exploring places in ${destination
+                }
+
+                ! 📸`, 'success');
+        }
+
+        function logout() {
+            document.getElementById('main-app').classList.add('hidden');
+            document.getElementById('mobile-menu').classList.remove('open');
+            document.getElementById('login-page').classList.remove('hidden');
+            showToast('See you soon! 👋', 'success');
+        }
+
+        function scrollToTop() {
+            window.scrollTo({
+                top: 0, behavior: 'smooth'
+            });
+        }
+
+        function showToast(message, type) {
+            document.querySelectorAll('.toast').forEach(t => t.remove());
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.style.background = type === 'success' ? 'linear-gradient(135deg, #10b981, #059669)' : 'linear-gradient(135deg, #ef4444, #dc2626)';
+
+            toast.innerHTML = `<i class="fas ${type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle'} mr-2" ></i>${message
+                }
+
+            `;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 3500);
+        }
+
+        // Booking Functions
+        const mockFlights = [{
+            airline: 'Air India', logo: '🛫', dep: '06:00', arr: '08:15', duration: '2h 15m', price: 4500, stops: 'Non-stop'
+        }
+
+            ,
+        {
+            airline: 'IndiGo', logo: '✈️', dep: '09:30', arr: '11:40', duration: '2h 10m', price: 3800, stops: 'Non-stop'
+        }
+
+            ,
+        {
+            airline: 'SpiceJet', logo: '🔶', dep: '14:00', arr: '16:20', duration: '2h 20m', price: 3200, stops: 'Non-stop'
+        }
+
+            ,
+        {
+            airline: 'Vistara', logo: '⭐', dep: '18:45', arr: '21:00', duration: '2h 15m', price: 5200, stops: 'Non-stop'
+        }
+
+            ,
+        {
+            airline: 'GoAir', logo: '🌊', dep: '22:00', arr: '00:10', duration: '2h 10m', price: 2900, stops: 'Non-stop'
+        }
+
+        ];
+
+        const mockHotels = [{
+            name: 'Grand Hyatt Resort', img: '🏨', rating: 4.8, reviews: 2340, price: 8500, amenities: ['Pool', 'Spa', 'WiFi', 'Restaurant']
+        }
+
+            ,
+        {
+            name: 'Taj Palace Hotel', img: '🏛️', rating: 4.9, reviews: 4521, price: 12000, amenities: ['Pool', 'Gym', 'WiFi', 'Bar']
+        }
+
+            ,
+        {
+            name: 'ITC Marriott', img: '🌟', rating: 4.7, reviews: 1890, price: 7200, amenities: ['Pool', 'Spa', 'WiFi', 'Breakfast']
+        }
+
+            ,
+        {
+            name: 'Holiday Inn Express', img: '🏢', rating: 4.3, reviews: 980, price: 4500, amenities: ['WiFi', 'Breakfast', 'Parking']
+        }
+
+            ,
+        {
+            name: 'OYO Townhouse', img: '🏠', rating: 4.0, reviews: 2100, price: 1800, amenities: ['WiFi', 'AC', 'TV']
+        }
+
+        ];
+
+        const mockCars = [{
+            name: 'Maruti Swift', type: 'Economy', img: '🚗', price: 1200, seats: 4, transmission: 'Manual', fuel: 'Petrol'
+        }
+
+            ,
+        {
+            name: 'Hyundai i20', type: 'Compact', img: '🚙', price: 1500, seats: 5, transmission: 'Manual', fuel: 'Petrol'
+        }
+
+            ,
+        {
+            name: 'Honda City', type: 'Sedan', img: '🚘', price: 2200, seats: 5, transmission: 'Automatic', fuel: 'Petrol'
+        }
+
+            ,
+        {
+            name: 'Toyota Fortuner', type: 'SUV', img: '🚐', price: 4500, seats: 7, transmission: 'Automatic', fuel: 'Diesel'
+        }
+
+            ,
+        {
+            name: 'Mercedes E-Class', type: 'Luxury', img: '🚎', price: 8000, seats: 5, transmission: 'Automatic', fuel: 'Petrol'
+        }
+
+        ];
+
+        function searchFlights() {
+            const from = document.getElementById('flight-from').value || 'Delhi';
+            const to = document.getElementById('flight-to').value || 'Mumbai';
+
+            const resultsHTML = ` <div class="border-t border-white/10 pt-6" > <h4 class="text-lg font-bold mb-4 flex items-center gap-2" > <i class="fas fa-plane text-blue-400" ></i> Flights from ${from
+                }
+
+            to ${to
+                }
+
+            </h4> <div class="space-y-4" > ${mockFlights.map(f => ` <div class="bg-white/5 rounded-xl p-4 flex flex-wrap items-center justify-between gap-4 hover:bg-white/10 transition" > <div class="flex items-center gap-4" > <span class="text-3xl" >${f.logo
+                    }
+
+                    </span> <div> <div class="font-semibold" >${f.airline
+                    }
+
+                    </div> <div class="text-sm text-slate-400" >${f.stops
+                    }
+
+                    </div> </div> </div> <div class="text-center" > <div class="font-bold" >${f.dep
+                    }
+
+                    → ${f.arr
+                    }
+
+                    </div> <div class="text-sm text-slate-400" >${f.duration
+                    }
+
+                    </div> </div> <div class="text-right" > <div class="text-xl font-bold text-emerald-400" >₹${f.price.toLocaleString()
+                    }
+
+                    </div> <button onclick="bookFlight('${f.airline}')" class="mt-2 px-4 py-2 bg-indigo-500 hover:bg-indigo-600 rounded-lg text-sm font-medium transition" >Book Now</button> </div> </div> `).join('')
+                }
+
+            </div> </div> `;
+            document.getElementById('flight-results').innerHTML = resultsHTML;
+            document.getElementById('flight-results').classList.remove('hidden');
+
+            showToast(`Found ${mockFlights.length
+                }
+
+                flights ! ✈️`, 'success');
+        }
+
+        function searchHotels() {
+            const dest = document.getElementById('hotel-dest').value || 'Goa';
+
+            const resultsHTML = ` <div class="border-t border-white/10 pt-6" > <h4 class="text-lg font-bold mb-4 flex items-center gap-2" > <i class="fas fa-hotel text-purple-400" ></i> Hotels in ${dest
+                }
+
+            </h4> <div class="space-y-4" > ${mockHotels.map(h => ` <div class="bg-white/5 rounded-xl p-4 flex flex-wrap items-center justify-between gap-4 hover:bg-white/10 transition" > <div class="flex items-center gap-4" > <span class="text-3xl" >${h.img
+                    }
+
+                    </span> <div> <div class="font-semibold" >${h.name
+                    }
+
+                    </div> <div class="flex items-center gap-2 text-sm" > <span class="text-yellow-400" >★ ${h.rating
+                    }
+
+                    </span> <span class="text-slate-400" >(${h.reviews
+                    }
+
+                        reviews)</span> </div> </div> </div> <div class="flex flex-wrap gap-2" > ${h.amenities.map(a => `<span class="px-2 py-1 bg-white/10 rounded text-xs" >${a
+                        }
+
+                            </span>`).join('')
+                    }
+
+                    </div> <div class="text-right" > <div class="text-xl font-bold text-emerald-400" >₹${h.price.toLocaleString()
+                    }
+
+                    <span class="text-sm text-slate-400" >/night</span></div> <button onclick="bookHotel('${h.name}')" class="mt-2 px-4 py-2 bg-purple-500 hover:bg-purple-600 rounded-lg text-sm font-medium transition" >Book Now</button> </div> </div> `).join('')
+                }
+
+            </div> </div> `;
+            document.getElementById('hotel-results').innerHTML = resultsHTML;
+            document.getElementById('hotel-results').classList.remove('hidden');
+
+            showToast(`Found ${mockHotels.length
+                }
+
+                hotels ! 🏨`, 'success');
+        }
+
+        function searchCars() {
+            const pickup = document.getElementById('car-pickup').value || 'Airport';
+            const carType = document.getElementById('car-type').value;
+
+            const resultsHTML = ` <div class="border-t border-white/10 pt-6" > <h4 class="text-lg font-bold mb-4 flex items-center gap-2" > <i class="fas fa-car text-amber-400" ></i> Cars available at ${pickup
+                }
+
+            </h4> <div class="space-y-4" > ${mockCars.map(c => ` <div class="bg-white/5 rounded-xl p-4 flex flex-wrap items-center justify-between gap-4 hover:bg-white/10 transition" > <div class="flex items-center gap-4" > <span class="text-3xl" >${c.img
+                    }
+
+                    </span> <div> <div class="font-semibold" >${c.name
+                    }
+
+                    </div> <div class="text-sm text-slate-400" >${c.type
+                    }
+
+                    </div> </div> </div> <div class="flex flex-wrap gap-3 text-sm text-slate-300" > <span><i class="fas fa-user mr-1" ></i>${c.seats
+                    }
+
+                    seats</span> <span><i class="fas fa-cog mr-1" ></i>${c.transmission
+                    }
+
+                    </span> <span><i class="fas fa-gas-pump mr-1" ></i>${c.fuel
+                    }
+
+                    </span> </div> <div class="text-right" > <div class="text-xl font-bold text-emerald-400" >₹${c.price.toLocaleString()
+                    }
+
+                    <span class="text-sm text-slate-400" >/day</span></div> <button onclick="bookCar('${c.name}')" class="mt-2 px-4 py-2 bg-amber-500 hover:bg-amber-600 rounded-lg text-sm font-medium transition" >Book Now</button> </div> </div> `).join('')
+                }
+
+            </div> </div> `;
+            document.getElementById('car-results').innerHTML = resultsHTML;
+            document.getElementById('car-results').classList.remove('hidden');
+
+            showToast(`Found ${mockCars.length
+                }
+
+                cars ! 🚗`, 'success');
+        }
+
+        function bookFlight(airline) {
+            showToast(`Booking confirmed with ${airline
+                }
+
+                ! ✈️ Check your email.`, 'success');
+        }
+
+        function bookHotel(hotel) {
+            showToast(`Booking confirmed at ${hotel
+                }
+
+                ! 🏨 Check your email.`, 'success');
+        }
+
+        function bookCar(car) {
+            showToast(`${car
+                }
+
+                booked successfully ! 🚗 Check your email.`, 'success');
+        }
+
+        // Feedback Functions
+        let currentRating = 0;
+
+        function setupStarRating() {
+            const stars = document.querySelectorAll('.star-btn');
+            const ratingTexts = ['', 'Poor', 'Fair', 'Good', 'Great', 'Excellent!'];
+
+            stars.forEach(star => {
+                star.addEventListener('click', () => {
+                    currentRating = parseInt(star.dataset.rating);
+                    updateStars();
+                    document.getElementById('rating-text').textContent = ratingTexts[currentRating];
+                });
+
+                star.addEventListener('mouseenter', () => {
+                    const hoverRating = parseInt(star.dataset.rating);
+
+                    stars.forEach((s, i) => {
+                        s.style.color = i < hoverRating ? '#facc15' : '#475569';
+                    });
+                });
+            });
+
+            document.getElementById('star-rating').addEventListener('mouseleave', updateStars);
+        }
+
+        function updateStars() {
+            document.querySelectorAll('.star-btn').forEach((s, i) => {
+                s.style.color = i < currentRating ? '#facc15' : '#475569';
+            });
+        }
+
+        function setupFeedbackCategories() {
+            document.querySelectorAll('.feedback-category input').forEach(input => {
+                input.addEventListener('change', () => {
+                    document.querySelectorAll('.feedback-category span').forEach(span => {
+                        span.classList.remove('border-indigo-500', 'bg-indigo-500/20');
+                        span.classList.add('border-transparent');
+                    });
+
+                    if (input.checked) {
+                        input.nextElementSibling.classList.remove('border-transparent');
+                        input.nextElementSibling.classList.add('border-indigo-500', 'bg-indigo-500/20');
+                    }
+                });
+            });
+            // Set initial selection
+            document.querySelector('.feedback-category input:checked')?.nextElementSibling.classList.add('border-indigo-500', 'bg-indigo-500/20');
+        }
+
+        function handleFeedbackSubmit(e) {
+            e.preventDefault();
+
+            if (currentRating === 0) {
+                showToast('Please select a star rating', 'error');
+                return;
+            }
+
+            const feedback = {
+                rating: currentRating,
+                category: document.querySelector('input[name="category"]:checked')?.value || 'general',
+                name: document.getElementById('feedback-name').value,
+                email: document.getElementById('feedback-email').value,
+                message: document.getElementById('feedback-message').value,
+                timestamp: new Date().toISOString()
+            }
+
+                ;
+
+            // Save to localStorage
+            const feedbacks = JSON.parse(localStorage.getItem('wanderwave_feedbacks') || '[]');
+            feedbacks.push(feedback);
+            localStorage.setItem('wanderwave_feedbacks', JSON.stringify(feedbacks));
+
+            // Show success
+            document.getElementById('feedback-form').classList.add('hidden');
+            document.getElementById('feedback-success').classList.remove('hidden');
+
+            showToast('Thank you for your feedback! 🎉', 'success');
+        }
+
+        function resetFeedbackForm() {
+            document.getElementById('feedback-form').reset();
+            document.getElementById('feedback-form').classList.remove('hidden');
+            document.getElementById('feedback-success').classList.add('hidden');
+            currentRating = 0;
+            updateStars();
+            document.getElementById('rating-text').textContent = 'Click to rate';
+
+            // Reset category styling
+            document.querySelectorAll('.feedback-category span').forEach(span => {
+                span.classList.remove('border-indigo-500', 'bg-indigo-500/20');
+                span.classList.add('border-transparent');
+            });
+            document.querySelector('.feedback-category input:checked')?.nextElementSibling.classList.add('border-indigo-500', 'bg-indigo-500/20');
+        }
+
+        function showToast(message, type = 'success') {
+            const toast = document.createElement('div');
+            toast.className = `fixed top-24 right-6 p-4 rounded-xl shadow-2xl backdrop-blur-md border border-white/10 flex items-center gap-3 animate-fade-in z-50 ${type === 'success' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-red-500/20 text-red-300'}`;
+            toast.innerHTML = `<i class="fas ${type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle'} text-xl"></i><span class="font-medium">${message}</span>`;
+            document.body.appendChild(toast);
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-[-20px]');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        function changeLanguage(lang) {
+            document.getElementById('current-lang').textContent = lang;
+            const messages = {
+                'EN': 'Language switched to English',
+                'HI': 'भाषा हिंदी में बदल दी गई',
+                'ES': 'Idioma cambiado a Español',
+                'FR': 'Langue changée en Français',
+                'JP': '言語が日本語に変更されました'
+            };
+            showToast(messages[lang] || `Language set to ${lang}`, 'success');
+        }
+
+        function showEmergency() {
+            const modal = document.createElement('div');
+            modal.className = 'fixed inset-0 z-50 flex items-center justify-center p-4';
+            modal.innerHTML = ` <div class="absolute inset-0 bg-red-900/40 backdrop-blur-md" onclick="this.parentElement.remove()" ></div> <div class="relative glass bg-slate-900/90 p-8 max-w-sm w-full animate-scale-in text-center border-2 border-red-500/50 shadow-[0_0_50px_rgba(239,68,68,0.3)]" > <button onclick="this.closest('.fixed').remove()" class="absolute top-4 right-4 text-slate-400 hover:text-white text-xl" ><i class="fas fa-times" ></i></button> <div class="inline-flex items-center justify-center w-20 h-20 rounded-full bg-red-500 text-white text-4xl mb-6 shadow-lg animate-pulse" > <i class="fas fa-bell" ></i> </div> <h3 class="text-3xl font-bold text-white mb-2" >Emergency SOS</h3> <p class="text-slate-300 text-sm mb-8" >Quick access to emergency services</p> <div class="space-y-3" > <a href="tel:112" class="flex items-center justify-between p-4 bg-red-500 hover:bg-red-600 rounded-xl transition text-white group" > <span class="font-bold flex items-center gap-3" ><i class="fas fa-phone-alt" ></i> Universal</span> <span class="font-mono text-xl group-hover:scale-110 transition" >112</span> </a> <a href="tel:100" class="flex items-center justify-between p-4 bg-slate-800 hover:bg-slate-700 rounded-xl transition text-slate-200 group border border-white/5" > <span class="font-bold flex items-center gap-3" ><i class="fas fa-shield-alt text-blue-400" ></i> Police</span> <span class="font-mono text-xl group-hover:scale-110 transition" >100</span> </a> <a href="tel:102" class="flex items-center justify-between p-4 bg-slate-800 hover:bg-slate-700 rounded-xl transition text-slate-200 group border border-white/5" > <span class="font-bold flex items-center gap-3" ><i class="fas fa-ambulance text-red-400" ></i> Ambulance</span> <span class="font-mono text-xl group-hover:scale-110 transition" >102</span> </a> <a href="tel:1091" class="flex items-center justify-between p-4 bg-slate-800 hover:bg-slate-700 rounded-xl transition text-slate-200 group border border-white/5" > <span class="font-bold flex items-center gap-3" ><i class="fas fa-female text-pink-400" ></i> Women Helpline</span> <span class="font-mono text-xl group-hover:scale-110 transition" >1091</span> </a> </div> <button class="w-full mt-6 py-3 bg-white/10 hover:bg-white/20 rounded-xl font-medium text-slate-300 transition flex items-center justify-center gap-2" > <i class="fas fa-share-location" ></i> Share Live Location </button> </div> `;
+            document.body.appendChild(modal);
+        }
+
+    
+// ===== Favorites Feature =====
+let favorites = JSON.parse(localStorage.getItem('wanderwave_favorites') || '[]');
+
+function toggleFavorite(name) {
+  if (favorites.includes(name)) {
+    favorites = favorites.filter(f => f !== name);
+    showToast('Removed from favorites 💔', 'error');
+  } else {
+    favorites.push(name);
+    showToast('Added to favorites ❤️', 'success');
+  }
+  localStorage.setItem('wanderwave_favorites', JSON.stringify(favorites));
+  renderFavorites();
+  updateFavoriteIcons();
+}
+
+function updateFavoriteIcons() {
+  document.querySelectorAll('[data-destination]').forEach(card => {
+    const name = card.dataset.destination;
+    const icon = card.querySelector('.fav-icon');
+    if (!icon) return;
+    icon.className = favorites.includes(name)
+      ? 'fa-solid fa-heart fav-icon text-pink-500'
+      : 'fa-regular fa-heart fav-icon text-white/80';
+  });
+}
+
+function renderFavorites() {
+  const container = document.getElementById('favorites-container');
+  const empty = document.getElementById('no-favorites');
+  container.innerHTML = '';
+
+  const all = [...indiaDestinations, ...worldDestinations];
+  const favs = all.filter(d => favorites.includes(d.name));
+
+  if (favs.length === 0) {
+    empty.classList.remove('hidden');
+    return;
+  }
+  empty.classList.add('hidden');
+
+  favs.forEach(dest => {
+    container.innerHTML += `
+      <div class="destination-card">
+        <div class="image-container">
+          <img src="${dest.image}" alt="${dest.name}">
+          <div class="image-overlay"></div>
+        </div>
+        <div class="p-6">
+          <h3 class="text-xl font-bold mb-1">${dest.name}</h3>
+          <p class="text-slate-400 mb-4">${dest.subtitle}</p>
+          <button onclick="toggleFavorite('${dest.name}')" class="btn-glass w-full">
+            ❌ Remove from Favorites
+          </button>
+        </div>
+      </div>
+    `;
+  });
+}
+
+// Inject heart icons after destinations render
+const originalRenderDestinations = renderDestinations;
+renderDestinations = function () {
+  originalRenderDestinations();
+  document.querySelectorAll('.destination-card').forEach(card => {
+    if (card.querySelector('.fav-icon')) return;
+    const title = card.querySelector('h3');
+    if (!title) return;
+    const name = title.textContent.trim();
+    card.dataset.destination = name;
+
+    const btn = document.createElement('button');
+    btn.className = 'absolute top-4 left-4 text-2xl';
+    btn.innerHTML = '<i class="fa-heart fav-icon"></i>';
+    btn.onclick = () => toggleFavorite(name);
+
+    card.querySelector('.image-container')?.appendChild(btn);
+  });
+  updateFavoriteIcons();
+};
+
+document.addEventListener('DOMContentLoaded', renderFavorites);
+// ===== End Favorites =====
+
+</script>
+</body>
+
+</html>
